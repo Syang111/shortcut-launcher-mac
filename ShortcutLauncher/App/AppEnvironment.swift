@@ -7,9 +7,11 @@ final class AppEnvironment: ObservableObject {
     let searchViewModel = SearchViewModel(index: SearchIndex(documents: []))
 
     private lazy var repository = ShortcutRepository(diagnosticsStore: diagnosticsStore)
+    private lazy var reloadCoordinator = ReloadCoordinator(repository: repository, viewModel: searchViewModel)
     private lazy var menuBarController = MenuBarController()
     private lazy var searchPanelController = SearchPanelController(viewModel: searchViewModel)
     private lazy var hotkeyManager = HotkeyManager(diagnosticsStore: diagnosticsStore)
+    private let userOverrideWatcher = UserOverrideWatcher()
 
     func start() {
         menuBarController.makeStatusItem(
@@ -46,12 +48,26 @@ final class AppEnvironment: ObservableObject {
 
     private func loadInitialIndex() async {
         do {
-            let records = try await repository.load()
-            let index = try SearchIndex(records: records)
-            searchViewModel.applyReload(newIndex: index)
+            try await reloadCoordinator.loadInitialIndex()
+            let userOverrideURL = await reloadCoordinator.userOverrideURL()
+            userOverrideWatcher.start(url: userOverrideURL) { [weak self] in
+                Task { @MainActor [weak self] in
+                    await self?.reloadUserOverrides()
+                }
+            }
         } catch {
             diagnosticsStore.record(
                 DiagnosticEntry(level: .error, message: "failed to load shortcuts: \(error.localizedDescription)")
+            )
+        }
+    }
+
+    private func reloadUserOverrides() async {
+        do {
+            try await reloadCoordinator.reloadKeepingLastValid()
+        } catch {
+            diagnosticsStore.record(
+                DiagnosticEntry(level: .error, message: "failed to reload user overrides: \(error.localizedDescription)")
             )
         }
     }
