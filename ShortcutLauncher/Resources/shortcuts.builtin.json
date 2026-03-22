@@ -1,0 +1,10 @@
+[
+  {
+    "id": "finder.copy",
+    "app": "Finder",
+    "bundleID": "com.apple.finder",
+    "action": "Copy",
+    "shortcut": "Command+C",
+    "tokens": ["copy item", "cmd c"]
+  }
+]

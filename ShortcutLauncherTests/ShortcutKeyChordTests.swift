@@ -7,24 +7,32 @@ final class ShortcutKeyChordTests: XCTestCase {
         XCTAssertEqual(chord.displayString, "⇧⌘4")
     }
 
-    func test_accepts_escape_and_option_synonyms() throws {
-        let chord = try ShortcutKeyChord.parse("opt+esc")
-        XCTAssertEqual(chord.displayString, "⌥⎋")
-    }
+    func test_parses_terminal_synonyms() throws {
+        let cases = [
+            ("opt+esc", "⌥⎋"),
+            ("ctrl+enter", "⌃↩"),
+            ("Command+del", "⌘⌫")
+        ]
 
-    func test_accepts_control_and_return_synonyms() throws {
-        let chord = try ShortcutKeyChord.parse("ctrl+enter")
-        XCTAssertEqual(chord.displayString, "⌃↩")
+        for (raw, expected) in cases {
+            let chord = try ShortcutKeyChord.parse(raw)
+            XCTAssertEqual(chord.displayString, expected, "Failed for \(raw)")
+        }
     }
 
     func test_parses_punctuation_key_names() throws {
-        let chord = try ShortcutKeyChord.parse("Command+Comma")
-        XCTAssertEqual(chord.displayString, "⌘,")
-    }
+        let cases = [
+            ("Command+Comma", "⌘,"),
+            ("Command+LeftBracket", "⌘["),
+            ("Command+RightBracket", "⌘]"),
+            ("Command+Minus", "⌘-"),
+            ("Command+Equal", "⌘=")
+        ]
 
-    func test_parses_punctuation_left_bracket_name() throws {
-        let chord = try ShortcutKeyChord.parse("Command+LeftBracket")
-        XCTAssertEqual(chord.displayString, "⌘[")
+        for (raw, expected) in cases {
+            let chord = try ShortcutKeyChord.parse(raw)
+            XCTAssertEqual(chord.displayString, expected, "Failed for \(raw)")
+        }
     }
 
     func test_rejects_unknown_terminal_key() {
@@ -37,6 +45,10 @@ final class ShortcutKeyChordTests: XCTestCase {
 
     func test_rejects_non_ascii_letter_that_expands_on_uppercase() {
         XCTAssertThrowsError(try ShortcutKeyChord.parse("Command+ß"))
+    }
+
+    func test_rejects_combining_character_letter_key() {
+        XCTAssertThrowsError(try ShortcutKeyChord.parse("Command+e\u{301}"))
     }
 
     func test_normalizes_modifier_order() throws {

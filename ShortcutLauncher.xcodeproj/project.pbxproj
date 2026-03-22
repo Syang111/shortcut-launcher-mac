@@ -7,13 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0131FE5DF546F21BD61BE85B /* ShortcutAliasBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D58A54709D37CA6AA9C7A00 /* ShortcutAliasBuilder.swift */; };
 		1500FB6461A60CB59E492BA0 /* ShortcutRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76770105B8574242155A0D4D /* ShortcutRecord.swift */; };
 		1A63E6F34B696354C32ADECA /* ShortcutKeyChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3014E68C84B19538EE093E3A /* ShortcutKeyChord.swift */; };
+		27EB97B2A66BFCF0C1AD438F /* DiagnosticEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC19691116372C00FF0EE3BB /* DiagnosticEntry.swift */; };
 		28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14BBBB92B6B2135107F145B4 /* AppDelegate.swift */; };
+		3291D2B2121236196BFA19F1 /* shortcuts.builtin.json in Resources */ = {isa = PBXBuildFile; fileRef = F98EC603018668B1312976FA /* shortcuts.builtin.json */; };
 		4022E04A1988D45642BAF41E /* ShortcutSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */; };
 		775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */; };
 		7802A2CA96265CBA7F3B869C /* ShortcutKeyChordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */; };
+		78B6EE597F75CB4BB0763C44 /* ShortcutRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042007469E9A58385A599268 /* ShortcutRepository.swift */; };
+		7F7B916A301983C73C050077 /* ShortcutRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFF73040E9DD23C2B40D8C6 /* ShortcutRepositoryTests.swift */; };
+		A00849EB671294DBE41BD339 /* RepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D50CCCCBF9848AE71FDB251 /* RepositoryError.swift */; };
 		CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */; };
+		E20EDCC085A43797D97BBE36 /* DiagnosticsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953343B8E79627FB579814FF /* DiagnosticsStore.swift */; };
+		E729C4A0FEA727B734B3FFF7 /* QueryNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F89FAE1D47DE3168BF99F09 /* QueryNormalizer.swift */; };
+		F5D5F3C2D0B8C596AECFC577 /* QueryNormalizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C9D00AFC06C019E6B2CA67 /* QueryNormalizerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -27,15 +36,24 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		042007469E9A58385A599268 /* ShortcutRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRepository.swift; sourceTree = "<group>"; };
 		14BBBB92B6B2135107F145B4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		1D50CCCCBF9848AE71FDB251 /* RepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepositoryError.swift; sourceTree = "<group>"; };
+		2BFF73040E9DD23C2B40D8C6 /* ShortcutRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRepositoryTests.swift; sourceTree = "<group>"; };
 		3014E68C84B19538EE093E3A /* ShortcutKeyChord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutKeyChord.swift; sourceTree = "<group>"; };
+		59C9D00AFC06C019E6B2CA67 /* QueryNormalizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueryNormalizerTests.swift; sourceTree = "<group>"; };
 		736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		76770105B8574242155A0D4D /* ShortcutRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecord.swift; sourceTree = "<group>"; };
+		7D58A54709D37CA6AA9C7A00 /* ShortcutAliasBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutAliasBuilder.swift; sourceTree = "<group>"; };
+		953343B8E79627FB579814FF /* DiagnosticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsStore.swift; sourceTree = "<group>"; };
 		9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncherApp.swift; sourceTree = "<group>"; };
+		9F89FAE1D47DE3168BF99F09 /* QueryNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueryNormalizer.swift; sourceTree = "<group>"; };
 		BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutKeyChordTests.swift; sourceTree = "<group>"; };
 		DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShortcutLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutSource.swift; sourceTree = "<group>"; };
+		EC19691116372C00FF0EE3BB /* DiagnosticEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticEntry.swift; sourceTree = "<group>"; };
 		F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortcutLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F98EC603018668B1312976FA /* shortcuts.builtin.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = shortcuts.builtin.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -58,12 +76,43 @@
 			);
 			sourceTree = "<group>";
 		};
+		4719BB8090BA219BD210FFC4 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				EC19691116372C00FF0EE3BB /* DiagnosticEntry.swift */,
+				953343B8E79627FB579814FF /* DiagnosticsStore.swift */,
+				1D50CCCCBF9848AE71FDB251 /* RepositoryError.swift */,
+				042007469E9A58385A599268 /* ShortcutRepository.swift */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		924C5FB00EBAEFAD53150C6A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F98EC603018668B1312976FA /* shortcuts.builtin.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AE6B39A7184C46E00BC24DA3 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				9F89FAE1D47DE3168BF99F09 /* QueryNormalizer.swift */,
+				7D58A54709D37CA6AA9C7A00 /* ShortcutAliasBuilder.swift */,
+			);
+			path = Search;
+			sourceTree = "<group>";
+		};
 		BF9661477D9BC4E88CED2EA0 /* ShortcutLauncher */ = {
 			isa = PBXGroup;
 			children = (
 				9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */,
 				FBE5354AB2397CDC3C8C49D4 /* App */,
+				4719BB8090BA219BD210FFC4 /* Data */,
 				21D552FBD6E99346B75DEDBE /* Model */,
+				924C5FB00EBAEFAD53150C6A /* Resources */,
+				AE6B39A7184C46E00BC24DA3 /* Search */,
 			);
 			path = ShortcutLauncher;
 			sourceTree = "<group>";
@@ -71,7 +120,9 @@
 		C836F4F1DC89478749BAA47A /* ShortcutLauncherTests */ = {
 			isa = PBXGroup;
 			children = (
+				59C9D00AFC06C019E6B2CA67 /* QueryNormalizerTests.swift */,
 				BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */,
+				2BFF73040E9DD23C2B40D8C6 /* ShortcutRepositoryTests.swift */,
 			);
 			path = ShortcutLauncherTests;
 			sourceTree = "<group>";
@@ -120,6 +171,7 @@
 			buildConfigurationList = CE978AAE9402DEA8E4ADDC32 /* Build configuration list for PBXNativeTarget "ShortcutLauncher" */;
 			buildPhases = (
 				B331BFBBF12119DC89BD7917 /* Sources */,
+				5E61407ECCB72CDFD16F42C9 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -161,6 +213,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		5E61407ECCB72CDFD16F42C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3291D2B2121236196BFA19F1 /* shortcuts.builtin.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		B331BFBBF12119DC89BD7917 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -168,9 +231,15 @@
 			files = (
 				28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */,
 				CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */,
+				27EB97B2A66BFCF0C1AD438F /* DiagnosticEntry.swift in Sources */,
+				E20EDCC085A43797D97BBE36 /* DiagnosticsStore.swift in Sources */,
+				E729C4A0FEA727B734B3FFF7 /* QueryNormalizer.swift in Sources */,
+				A00849EB671294DBE41BD339 /* RepositoryError.swift in Sources */,
+				0131FE5DF546F21BD61BE85B /* ShortcutAliasBuilder.swift in Sources */,
 				1A63E6F34B696354C32ADECA /* ShortcutKeyChord.swift in Sources */,
 				775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */,
 				1500FB6461A60CB59E492BA0 /* ShortcutRecord.swift in Sources */,
+				78B6EE597F75CB4BB0763C44 /* ShortcutRepository.swift in Sources */,
 				4022E04A1988D45642BAF41E /* ShortcutSource.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -179,7 +248,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F5D5F3C2D0B8C596AECFC577 /* QueryNormalizerTests.swift in Sources */,
 				7802A2CA96265CBA7F3B869C /* ShortcutKeyChordTests.swift in Sources */,
+				7F7B916A301983C73C050077 /* ShortcutRepositoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

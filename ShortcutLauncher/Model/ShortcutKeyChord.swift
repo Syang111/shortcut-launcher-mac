@@ -150,7 +150,9 @@ private func terminalKeyGlyph(from raw: String) -> String? {
         return glyph
     }
 
-    if trimmed.count == 1, let scalar = trimmed.unicodeScalars.first {
+    if trimmed.count == 1,
+       trimmed.unicodeScalars.count == 1,
+       let scalar = trimmed.unicodeScalars.first {
         if CharacterSet.letters.contains(scalar) {
             guard scalar.isASCII else {
                 return nil

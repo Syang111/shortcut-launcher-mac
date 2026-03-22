@@ -1,0 +1,311 @@
+import Foundation
+
+protocol ShortcutResourceLoading {
+    func builtinData() throws -> Data
+    func userOverrideData() throws -> Data?
+}
+
+actor ShortcutRepository {
+    private let resourceLoader: ShortcutResourceLoading
+    private let diagnosticsStore: DiagnosticsStore
+    private let fileManager: FileManager
+    private let bundleIdentifier: String
+    private var lastSuccessfulRecords: [ShortcutRecord] = []
+
+    init(
+        resourceLoader: ShortcutResourceLoading? = nil,
+        diagnosticsStore: DiagnosticsStore,
+        bundle: Bundle = .main,
+        fileManager: FileManager = .default,
+        bundleIdentifier: String? = nil
+    ) {
+        let resolvedBundleIdentifier = bundleIdentifier
+            ?? bundle.bundleIdentifier
+            ?? "com.shiyang.shortcut-launcher"
+
+        self.diagnosticsStore = diagnosticsStore
+        self.fileManager = fileManager
+        self.bundleIdentifier = resolvedBundleIdentifier
+
+        if let resourceLoader {
+            self.resourceLoader = resourceLoader
+        } else {
+            self.resourceLoader = BundleShortcutResourceLoader(
+                bundle: bundle,
+                userOverrideURL: Self.makeUserOverrideURL(
+                    fileManager: fileManager,
+                    bundleIdentifier: resolvedBundleIdentifier
+                )
+            )
+        }
+    }
+
+    func userOverrideURL() -> URL {
+        Self.makeUserOverrideURL(fileManager: fileManager, bundleIdentifier: bundleIdentifier)
+    }
+
+    func load() async throws -> [ShortcutRecord] {
+        let records = try await loadMergedRecords(keepLastValidOnInvalidUserJSON: false)
+        lastSuccessfulRecords = records
+        return records
+    }
+
+    func reloadKeepingLastValid() async throws -> [ShortcutRecord] {
+        let records = try await loadMergedRecords(keepLastValidOnInvalidUserJSON: true)
+        lastSuccessfulRecords = records
+        return records
+    }
+
+    func diagnosticsContain(_ snippet: String) async -> Bool {
+        await diagnosticsStore.contains(snippet)
+    }
+
+    private func loadMergedRecords(keepLastValidOnInvalidUserJSON: Bool) async throws -> [ShortcutRecord] {
+        let builtinRecords = try await loadRecords(
+            from: try resourceLoader.builtinData(),
+            source: .builtin,
+            sourcePath: "builtin"
+        )
+
+        let userPath = userOverrideURL().path
+        let userRecords: [ShortcutRecord]
+
+        do {
+            if let userData = try resourceLoader.userOverrideData() {
+                userRecords = try await loadRecords(
+                    from: userData,
+                    source: .user,
+                    sourcePath: userPath
+                )
+            } else {
+                userRecords = []
+            }
+        } catch let error as RepositoryError {
+            if keepLastValidOnInvalidUserJSON,
+               case .invalidJSON = error,
+               !lastSuccessfulRecords.isEmpty {
+                await recordDiagnostic(
+                    level: .error,
+                    message: error.diagnosticMessage,
+                    sourcePath: userPath
+                )
+                return lastSuccessfulRecords
+            }
+            throw error
+        }
+
+        let merged = mergeRecords(builtinRecords: builtinRecords, userRecords: userRecords)
+        await recordDiagnostic(
+            level: .info,
+            message: "load completed with \(merged.count) records",
+            sourcePath: userPath
+        )
+        return merged
+    }
+
+    private func loadRecords(
+        from data: Data,
+        source: ShortcutSource,
+        sourcePath: String
+    ) async throws -> [ShortcutRecord] {
+        let rawRecords = try decodeRecords(from: data, sourcePath: sourcePath)
+        let deduplicated = await deduplicate(rawRecords, sourcePath: sourcePath)
+
+        var validRecords: [ShortcutRecord] = []
+        for indexedRecord in deduplicated {
+            do {
+                let record = try validate(indexedRecord.dto, source: source)
+                validRecords.append(record)
+            } catch let error as RepositoryError {
+                await recordDiagnostic(
+                    level: .warning,
+                    message: "invalid record: \(error.diagnosticMessage)",
+                    sourcePath: sourcePath,
+                    recordIndex: indexedRecord.index
+                )
+            }
+        }
+
+        return validRecords
+    }
+
+    private func decodeRecords(from data: Data, sourcePath: String) throws -> [ShortcutRecordDTO] {
+        do {
+            return try JSONDecoder().decode([ShortcutRecordDTO].self, from: data)
+        } catch {
+            throw RepositoryError.invalidJSON("invalid JSON in \(sourcePath): \(error.localizedDescription)")
+        }
+    }
+
+    private func deduplicate(
+        _ records: [ShortcutRecordDTO],
+        sourcePath: String
+    ) async -> [IndexedRecordDTO] {
+        var orderedRecords: [IndexedRecordDTO] = []
+        var positionByID: [String: Int] = [:]
+
+        for (index, record) in records.enumerated() {
+            let trimmedID = record.id.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            if !trimmedID.isEmpty, let existingIndex = positionByID[trimmedID] {
+                orderedRecords[existingIndex] = IndexedRecordDTO(index: index, dto: record)
+                await recordDiagnostic(
+                    level: .warning,
+                    message: "duplicate id '\(trimmedID)' resolved by last record wins",
+                    sourcePath: sourcePath,
+                    recordIndex: index
+                )
+                continue
+            }
+
+            if !trimmedID.isEmpty {
+                positionByID[trimmedID] = orderedRecords.count
+            }
+
+            orderedRecords.append(IndexedRecordDTO(index: index, dto: record))
+        }
+
+        return orderedRecords
+    }
+
+    private func validate(_ dto: ShortcutRecordDTO, source: ShortcutSource) throws -> ShortcutRecord {
+        let id = try requireNonEmpty(dto.id, field: "id")
+        let app = try requireNonEmpty(dto.app, field: "app")
+        let action = try requireNonEmpty(dto.action, field: "action")
+        let shortcut = try requireNonEmpty(dto.shortcut, field: "shortcut")
+        let bundleID = try normalizeOptional(dto.bundleID, field: "bundleID")
+        let tokens = try normalizeOptionalArray(dto.tokens, field: "tokens")
+        let category = try normalizeOptional(dto.category, field: "category")
+
+        _ = try ShortcutKeyChord.parse(shortcut)
+
+        return ShortcutRecord(
+            id: id,
+            app: app,
+            bundleID: bundleID,
+            action: action,
+            shortcut: shortcut,
+            tokens: tokens,
+            category: category,
+            source: source
+        )
+    }
+
+    private func requireNonEmpty(_ value: String, field: String) throws -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw RepositoryError.invalidRecord("field '\(field)' must be a non-empty string")
+        }
+        return trimmed
+    }
+
+    private func normalizeOptional(_ value: String?, field: String) throws -> String? {
+        guard let value else {
+            return nil
+        }
+
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw RepositoryError.invalidRecord("field '\(field)' must be null or a non-empty string")
+        }
+
+        return trimmed
+    }
+
+    private func normalizeOptionalArray(_ values: [String]?, field: String) throws -> [String]? {
+        guard let values else {
+            return nil
+        }
+
+        let normalized = values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        guard normalized.allSatisfy({ !$0.isEmpty }) else {
+            throw RepositoryError.invalidRecord("field '\(field)' must contain only non-empty strings")
+        }
+
+        return normalized
+    }
+
+    private func mergeRecords(
+        builtinRecords: [ShortcutRecord],
+        userRecords: [ShortcutRecord]
+    ) -> [ShortcutRecord] {
+        var merged = builtinRecords
+        var positionsByID = Dictionary(
+            uniqueKeysWithValues: builtinRecords.enumerated().map { ($1.id, $0) }
+        )
+
+        for userRecord in userRecords {
+            if let existingIndex = positionsByID[userRecord.id] {
+                merged[existingIndex] = userRecord
+            } else {
+                positionsByID[userRecord.id] = merged.count
+                merged.append(userRecord)
+            }
+        }
+
+        return merged
+    }
+
+    private func recordDiagnostic(
+        level: DiagnosticLevel,
+        message: String,
+        sourcePath: String? = nil,
+        recordIndex: Int? = nil
+    ) async {
+        let entry = DiagnosticEntry(
+            level: level,
+            message: message,
+            sourcePath: sourcePath,
+            recordIndex: recordIndex
+        )
+        await diagnosticsStore.record(entry)
+    }
+
+    private static func makeUserOverrideURL(fileManager: FileManager, bundleIdentifier: String) -> URL {
+        let baseURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSString(string: "~/Library/Application Support").expandingTildeInPath)
+
+        return baseURL
+            .appendingPathComponent(bundleIdentifier, isDirectory: true)
+            .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+    }
+}
+
+private struct IndexedRecordDTO {
+    let index: Int
+    let dto: ShortcutRecordDTO
+}
+
+private struct BundleShortcutResourceLoader: ShortcutResourceLoading {
+    let bundle: Bundle
+    let userOverrideURL: URL
+
+    func builtinData() throws -> Data {
+        guard let url = bundle.url(forResource: "shortcuts.builtin", withExtension: "json") else {
+            throw RepositoryError.missingBuiltinResource
+        }
+
+        return try Data(contentsOf: url)
+    }
+
+    func userOverrideData() throws -> Data? {
+        guard FileManager.default.fileExists(atPath: userOverrideURL.path) else {
+            return nil
+        }
+
+        return try Data(contentsOf: userOverrideURL)
+    }
+}
+
+private extension RepositoryError {
+    var diagnosticMessage: String {
+        switch self {
+        case .missingBuiltinResource:
+            return "missing built-in shortcuts resource"
+        case .invalidJSON(let message):
+            return message
+        case .invalidRecord(let message):
+            return message
+        }
+    }
+}
