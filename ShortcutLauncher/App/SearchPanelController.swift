@@ -1,0 +1,133 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class SearchPanelController: NSObject, NSWindowDelegate {
+    private let viewModel: SearchViewModel
+    private var hostingController: NSHostingController<SearchView>?
+    private lazy var panel: NSPanel = makePanel()
+    private weak var previousFrontmostApp: NSRunningApplication?
+
+    init(viewModel: SearchViewModel) {
+        self.viewModel = viewModel
+        super.init()
+    }
+
+    @discardableResult
+    func toggle() -> Bool {
+        if panel.isVisible {
+            hide()
+        } else {
+            show()
+        }
+
+        return panel.isVisible
+    }
+
+    func show() {
+        capturePreviousFrontmostApp()
+        viewModel.resetForDismiss()
+        updatePanelFrame()
+        ensureContent()
+
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func hide() {
+        guard panel.isVisible else {
+            viewModel.resetForDismiss()
+            return
+        }
+
+        panel.orderOut(nil)
+        viewModel.resetForDismiss()
+        restorePreviousFrontmostApp()
+    }
+
+    func handleEscape() {
+        hide()
+    }
+
+    func capturePreviousFrontmostApp() {
+        let currentApp = NSRunningApplication.current
+        previousFrontmostApp = NSWorkspace.shared.frontmostApplication
+            .flatMap { app in
+                app.processIdentifier == currentApp.processIdentifier ? nil : app
+            }
+    }
+
+    func restorePreviousFrontmostApp() {
+        previousFrontmostApp?.activate(options: [])
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        hide()
+    }
+
+    private func ensureContent() {
+        let rootView = SearchView(
+            viewModel: viewModel,
+            dismiss: { [weak self] in
+                self?.handleEscape()
+            }
+        )
+
+        if let hostingController {
+            hostingController.rootView = rootView
+        } else {
+            let hostingController = NSHostingController(rootView: rootView)
+            panel.contentViewController = hostingController
+            self.hostingController = hostingController
+        }
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+            styleMask: [.titled, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+
+        panel.isFloatingPanel = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isMovableByWindowBackground = true
+        panel.standardWindowButton(.closeButton)?.isHidden = true
+        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.delegate = self
+
+        return panel
+    }
+
+    private func updatePanelFrame() {
+        let fallbackScreen = NSScreen.main ?? NSScreen.screens.first
+        let targetScreen = screenContainingMouseLocation() ?? fallbackScreen
+
+        guard let targetScreen else {
+            return
+        }
+
+        let width: CGFloat = 640
+        let height: CGFloat = 480
+        let visibleFrame = targetScreen.visibleFrame
+        let frame = NSRect(
+            x: visibleFrame.midX - (width / 2),
+            y: visibleFrame.midY - (height / 2),
+            width: width,
+            height: height
+        )
+        panel.setFrame(frame, display: false)
+    }
+
+    private func screenContainingMouseLocation() -> NSScreen? {
+        let mouseLocation = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(mouseLocation, $0.frame, false) }
+    }
+}
