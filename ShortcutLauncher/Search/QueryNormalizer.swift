@@ -41,6 +41,12 @@ enum QueryNormalizer {
         return normalized.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    static func tokenize(_ raw: String) -> [String] {
+        normalize(raw)
+            .split(separator: " ")
+            .map(String.init)
+    }
+
     private static func appendToken(_ token: String, to normalized: inout String) {
         guard !token.isEmpty else {
             return
