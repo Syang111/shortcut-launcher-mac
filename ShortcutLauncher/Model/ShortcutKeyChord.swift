@@ -152,7 +152,14 @@ private func terminalKeyGlyph(from raw: String) -> String? {
 
     if trimmed.count == 1, let scalar = trimmed.unicodeScalars.first {
         if CharacterSet.letters.contains(scalar) {
-            return trimmed.uppercased()
+            guard scalar.isASCII else {
+                return nil
+            }
+            let uppercased = trimmed.uppercased()
+            guard uppercased.count == 1 else {
+                return nil
+            }
+            return uppercased
         }
         if CharacterSet.decimalDigits.contains(scalar) {
             return trimmed
