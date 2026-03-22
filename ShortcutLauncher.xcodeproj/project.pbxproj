@@ -7,8 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1500FB6461A60CB59E492BA0 /* ShortcutRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76770105B8574242155A0D4D /* ShortcutRecord.swift */; };
+		1A63E6F34B696354C32ADECA /* ShortcutKeyChord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3014E68C84B19538EE093E3A /* ShortcutKeyChord.swift */; };
 		28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14BBBB92B6B2135107F145B4 /* AppDelegate.swift */; };
+		4022E04A1988D45642BAF41E /* ShortcutSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */; };
 		775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */; };
+		7802A2CA96265CBA7F3B869C /* ShortcutKeyChordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */; };
 		CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */; };
 /* End PBXBuildFile section */
 
@@ -24,13 +28,27 @@
 
 /* Begin PBXFileReference section */
 		14BBBB92B6B2135107F145B4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		3014E68C84B19538EE093E3A /* ShortcutKeyChord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutKeyChord.swift; sourceTree = "<group>"; };
 		736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		76770105B8574242155A0D4D /* ShortcutRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecord.swift; sourceTree = "<group>"; };
 		9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncherApp.swift; sourceTree = "<group>"; };
+		BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutKeyChordTests.swift; sourceTree = "<group>"; };
 		DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShortcutLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutSource.swift; sourceTree = "<group>"; };
 		F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortcutLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		21D552FBD6E99346B75DEDBE /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				3014E68C84B19538EE093E3A /* ShortcutKeyChord.swift */,
+				76770105B8574242155A0D4D /* ShortcutRecord.swift */,
+				E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
 		40F976B79A89BF9A012A9816 = {
 			isa = PBXGroup;
 			children = (
@@ -45,6 +63,7 @@
 			children = (
 				9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */,
 				FBE5354AB2397CDC3C8C49D4 /* App */,
+				21D552FBD6E99346B75DEDBE /* Model */,
 			);
 			path = ShortcutLauncher;
 			sourceTree = "<group>";
@@ -52,6 +71,7 @@
 		C836F4F1DC89478749BAA47A /* ShortcutLauncherTests */ = {
 			isa = PBXGroup;
 			children = (
+				BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */,
 			);
 			path = ShortcutLauncherTests;
 			sourceTree = "<group>";
@@ -148,7 +168,10 @@
 			files = (
 				28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */,
 				CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */,
+				1A63E6F34B696354C32ADECA /* ShortcutKeyChord.swift in Sources */,
 				775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */,
+				1500FB6461A60CB59E492BA0 /* ShortcutRecord.swift in Sources */,
+				4022E04A1988D45642BAF41E /* ShortcutSource.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -156,6 +179,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7802A2CA96265CBA7F3B869C /* ShortcutKeyChordTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +199,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -253,6 +278,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

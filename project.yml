@@ -22,3 +22,6 @@ targets:
       - ShortcutLauncherTests
     dependencies:
       - target: ShortcutLauncher
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
