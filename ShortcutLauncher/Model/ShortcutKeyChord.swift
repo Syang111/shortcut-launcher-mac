@@ -33,7 +33,7 @@ struct ShortcutKeyChord: Equatable {
     }
 
     static func parse(_ raw: String) throws -> ShortcutKeyChord {
-        let parts = raw.split(separator: "+", omittingEmptySubsequences: true)
+        let parts = raw.split(separator: "+", omittingEmptySubsequences: false)
         if parts.isEmpty {
             throw ParseError.invalidFormat
         }
@@ -44,7 +44,7 @@ struct ShortcutKeyChord: Equatable {
         for part in parts {
             let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
-                continue
+                throw ParseError.invalidFormat
             }
 
             let normalized = trimmed.lowercased()
