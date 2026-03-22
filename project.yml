@@ -1,0 +1,24 @@
+name: ShortcutLauncher
+options:
+  bundleIdPrefix: com.shiyang
+targets:
+  ShortcutLauncher:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - ShortcutLauncher
+    resources:
+      - ShortcutLauncher/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shiyang.shortcut-launcher
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+  ShortcutLauncherTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - ShortcutLauncherTests
+    dependencies:
+      - target: ShortcutLauncher

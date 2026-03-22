@@ -1,0 +1,389 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14BBBB92B6B2135107F145B4 /* AppDelegate.swift */; };
+		775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */; };
+		CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		61A91338BC89F4F5B3AE1D40 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3FF655D6879D954CAB0A8172 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6301E07777E5E79EADC8552B;
+			remoteInfo = ShortcutLauncher;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		14BBBB92B6B2135107F145B4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncherApp.swift; sourceTree = "<group>"; };
+		DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShortcutLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortcutLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		40F976B79A89BF9A012A9816 = {
+			isa = PBXGroup;
+			children = (
+				BF9661477D9BC4E88CED2EA0 /* ShortcutLauncher */,
+				C836F4F1DC89478749BAA47A /* ShortcutLauncherTests */,
+				E02E215EE1FC9600DF988DB5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BF9661477D9BC4E88CED2EA0 /* ShortcutLauncher */ = {
+			isa = PBXGroup;
+			children = (
+				9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */,
+				FBE5354AB2397CDC3C8C49D4 /* App */,
+			);
+			path = ShortcutLauncher;
+			sourceTree = "<group>";
+		};
+		C836F4F1DC89478749BAA47A /* ShortcutLauncherTests */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = ShortcutLauncherTests;
+			sourceTree = "<group>";
+		};
+		E02E215EE1FC9600DF988DB5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */,
+				F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FBE5354AB2397CDC3C8C49D4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				14BBBB92B6B2135107F145B4 /* AppDelegate.swift */,
+				736DA34D7BCFA54DCFEA1028 /* AppEnvironment.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		019A996F6F7FBB631A670D82 /* ShortcutLauncherTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6862A9C8DA4229D8BDB2A4B8 /* Build configuration list for PBXNativeTarget "ShortcutLauncherTests" */;
+			buildPhases = (
+				BE07AD153822181B7AC1F26A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				55DFE6E93C4E27D6C78D019D /* PBXTargetDependency */,
+			);
+			name = ShortcutLauncherTests;
+			packageProductDependencies = (
+			);
+			productName = ShortcutLauncherTests;
+			productReference = F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		6301E07777E5E79EADC8552B /* ShortcutLauncher */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CE978AAE9402DEA8E4ADDC32 /* Build configuration list for PBXNativeTarget "ShortcutLauncher" */;
+			buildPhases = (
+				B331BFBBF12119DC89BD7917 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShortcutLauncher;
+			packageProductDependencies = (
+			);
+			productName = ShortcutLauncher;
+			productReference = DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3FF655D6879D954CAB0A8172 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+			};
+			buildConfigurationList = EDC9886B27E4A3045830F879 /* Build configuration list for PBXProject "ShortcutLauncher" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 40F976B79A89BF9A012A9816;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6301E07777E5E79EADC8552B /* ShortcutLauncher */,
+				019A996F6F7FBB631A670D82 /* ShortcutLauncherTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B331BFBBF12119DC89BD7917 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */,
+				CD132FA198560D03B9EFE8C1 /* AppEnvironment.swift in Sources */,
+				775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE07AD153822181B7AC1F26A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		55DFE6E93C4E27D6C78D019D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6301E07777E5E79EADC8552B /* ShortcutLauncher */;
+			targetProxy = 61A91338BC89F4F5B3AE1D40 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3307C85FEFDEFA2872048A77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.shiyang.ShortcutLauncherTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShortcutLauncher.app/Contents/MacOS/ShortcutLauncher";
+			};
+			name = Debug;
+		};
+		4DFBFFA3D5DF3DC1F3C60E94 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7508C08FAE15B7D4379DC223 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.shiyang.ShortcutLauncherTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ShortcutLauncher.app/Contents/MacOS/ShortcutLauncher";
+			};
+			name = Release;
+		};
+		A2E80AA31224B44B809A7C8E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.shiyang.shortcut-launcher";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		FB1346CD78258C111ECCE431 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.shiyang.shortcut-launcher";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FEF1830C0F977BF20152EA06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6862A9C8DA4229D8BDB2A4B8 /* Build configuration list for PBXNativeTarget "ShortcutLauncherTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3307C85FEFDEFA2872048A77 /* Debug */,
+				7508C08FAE15B7D4379DC223 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CE978AAE9402DEA8E4ADDC32 /* Build configuration list for PBXNativeTarget "ShortcutLauncher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB1346CD78258C111ECCE431 /* Debug */,
+				A2E80AA31224B44B809A7C8E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EDC9886B27E4A3045830F879 /* Build configuration list for PBXProject "ShortcutLauncher" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4DFBFFA3D5DF3DC1F3C60E94 /* Debug */,
+				FEF1830C0F977BF20152EA06 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3FF655D6879D954CAB0A8172 /* Project object */;
+}
