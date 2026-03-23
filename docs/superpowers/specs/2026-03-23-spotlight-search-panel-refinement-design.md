@@ -89,6 +89,13 @@ The overall silhouette should move closer to Spotlight by adjusting:
 - results viewport height
 - panel width/height ratio in `SearchPanelController`
 
+Concrete structure requirements:
+
+- the header and results region must share one outer rounded container
+- the panel must use one outer material/background treatment instead of separate top/bottom blocks
+- unselected rows must not render as individually boxed cards with their own elevated shadows
+- selected-row emphasis must come from an in-surface highlight treatment, not a separate floating card treatment
+
 ### Result Row Hierarchy
 
 Each result row should use the following hierarchy:
@@ -116,6 +123,13 @@ When exactly one result is visible and selected:
 
 The layout should therefore derive its minimum visible height from the tallest valid selected-row state, not from the unselected-row estimate.
 
+Ownership:
+
+- `SearchPanelController` owns the outer window size and centering behavior
+- `SearchView` owns results viewport sizing and any minimum-height computation needed to avoid clipping
+- `SearchResultRowView` owns the row's internal selected/unselected layout contract
+- if a dedicated layout helper is introduced for row-height or viewport-height computation, it must be owned by the search feature layer and covered by tests
+
 ## Interaction Requirements
 
 ### Keyboard Selection
@@ -128,6 +142,12 @@ For a non-empty query with results:
 - selection stops at bounds and does not wrap
 - when only one result exists, up/down remain harmless no-ops while preserving the selected result
 
+When the result set changes:
+
+- if a query change produces zero results, selection clears
+- if a query change produces one or more results, selection resets to the first visible result unless the current selected identifier still exists under the already-defined reload-preservation behavior
+- if a previously multi-result query becomes a single-result query, that sole result becomes the selected row and remains fully visible
+
 ### UI Synchronization
 
 Selection behavior is only acceptable if both conditions hold:
@@ -136,6 +156,13 @@ Selection behavior is only acceptable if both conditions hold:
 - the visible highlighted row updates to reflect that identifier
 
 If the current bug is caused by view-model state, fix it there. If the bug is caused by SwiftUI view update or layout behavior, fix the view layer. The implementation may touch both, but only as needed to satisfy the acceptance criteria.
+
+The implementation must expose at least one concrete UI-facing verification path for this synchronization. Acceptable options:
+
+- a SwiftUI view test or snapshot-like assertion that identifies which row is visually selected after move commands
+- extraction of a deterministic presentation helper that maps `selectedID` to row selection state and is covered by unit tests
+
+The planner must choose one of these explicitly; it is not acceptable to verify selection synchronization only through raw view-model state.
 
 ## Implementation Boundaries
 
@@ -166,9 +193,11 @@ Boundaries:
 
 Use queries that return multiple results, such as terms for screenshots or tab management:
 
-- panel reads as a Spotlight-like single material surface
-- action and shortcut are immediately scannable
-- app name is visible but secondary
+- header and results appear inside one continuous outer rounded panel
+- there is no visible split into separate white/gray blocks
+- unselected rows appear flat within the shared list surface rather than as separate floating cards
+- selected row is highlighted more strongly than surrounding rows without introducing a second card layer
+- action text remains the strongest text element, shortcut remains immediately readable, and app text is visibly lighter than action
 - pressing `down` repeatedly advances through rows until the last row
 - pressing `up` repeatedly advances back to the first row
 - when a query returns one result, that row is fully visible with no clipping
@@ -180,8 +209,16 @@ At minimum, automated tests must prove:
 - non-empty query selects the first result when results exist
 - repeated move-down operations advance selection across multiple records and clamp at the end
 - repeated move-up operations advance selection across multiple records and clamp at the start
+- zero-result queries clear selection
+- transitions from multiple results to one result preserve a valid selected row for that single result
 - one-result scenarios keep a stable valid selection under move commands
-- any newly introduced sizing or layout helper logic used to prevent clipping is covered by tests where practical
+- the UI-facing selected-row presentation path changes when move commands change the selected result
+- any extracted sizing or layout helper used to guarantee single-result visibility is directly covered by automated tests
+
+If the clipping fix cannot be covered by an automated UI assertion in the current harness, the spec allows a mixed verification fallback only if both are true:
+
+- the sizing calculation that prevents clipping is covered by unit tests
+- final no-clipping confirmation is performed manually against the built app
 
 ## Verification
 
