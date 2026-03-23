@@ -1,164 +1,102 @@
-# ShortcutLauncher
+# ShortcutLauncher（macOS 快捷键检索）
 
-Native macOS shortcut lookup app.
+一个面向 macOS 的快捷键查询工具：按下热键呼出搜索框，输入关键词（支持模糊匹配），立即查看快捷键列表。
 
-## Current MVP
+## 下载安装（给最终用户）
 
-- Native macOS menu bar utility
-- Toggle the search panel with `Control + Space` by default
-- Search supports fuzzy keyword matching and shortcut-chord matching
-- Result list is read-only in the current MVP
-- `Return` is intentionally a no-op in the current MVP
+1. 下载发布包 `ShortcutLauncher-macOS.zip`。
+2. 解压后得到 `ShortcutLauncher.app`。
+3. 将 `ShortcutLauncher.app` 拖到“应用程序”文件夹。
+4. 打开应用，菜单栏出现 `⌘` 图标后即可使用。
 
-## Quick Start
+首次打开如果出现系统安全提示：
 
-### 1. Generate And Open The Project
+- 在 Finder 中右键 `ShortcutLauncher.app` -> `打开`。
+- 或到 `系统设置 -> 隐私与安全性` 里允许打开。
 
-- Run `xcodegen generate`
-- Open `ShortcutLauncher.xcodeproj` in Xcode
+## 如何使用
 
-### 2. Launch The App
+- 默认呼出热键：`Control + Space`
+- 也可点击菜单栏 `⌘` 图标后选择 `Open Search`
+- 搜索框中输入关键词，例如：
+  - `copy`
+  - `cmd c`
+  - `截图`
+- 键盘操作：
+  - `↑ / ↓`：切换结果
+  - `Esc`：关闭搜索框
+  - `← / →`：在输入框内移动光标
 
-- In Xcode, choose the `ShortcutLauncher` scheme
-- Select `My Mac` as the run destination
-- Press Run
+## 菜单功能
 
-After launch:
+点击菜单栏 `⌘` 图标可以看到：
 
-- A menu bar item with the title `⌘` appears in the macOS menu bar
-- You can open the search panel with `Control + Space` (or your configured hotkey)
-- Or click the menu bar item and choose `Open Search`
+- `Open Search`：打开/关闭搜索框
+- `Open User Shortcuts`：打开用户快捷键文件
+- `Open Settings File`：打开设置文件
+- `Diagnostics`：查看最近错误与诊断信息
+- `Quit`：退出应用
 
-## How To Use The App
+## 自定义配置
 
-### Search Panel
+### 1) 自定义呼出热键
 
-- Open the panel with `Control + Space` (default)
-- Type a query such as `copy`, `cmd c`, or `⌘c`
-- Use Up and Down to move selection
-- Press `Esc` to dismiss
-- Clicking outside the panel also dismisses it
+配置文件路径：
 
-### Menu Bar
+- `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json`
 
-- `Open Search`: shows or hides the panel
-- `Open User Shortcuts`: opens `shortcuts.user.json` in Finder/default editor
-- `Open Settings File`: opens `settings.json` in Finder/default editor
-- `Diagnostics`: shows the latest diagnostics messages in an alert
-- `Quit`: exits the app
+示例：
 
-## Important Note About Built-In Data
+```json
+{"toggleHotkey":"Control+Space"}
+```
 
-The current bundled dataset is intentionally minimal. Right now the app ships with one built-in record:
+说明：
 
-- `Finder` / `Copy` / `Command+C`
+- 修改后会自动热更新（通常不需要重启应用）
+- 如果配置值无效，应用会保留上一次可用热键
 
-So if you launch the app immediately, the most reliable real queries are:
+### 2) 自定义快捷键数据
 
-- `copy`
-- `cmd c`
-- `⌘c`
-
-Queries such as `jie tu` or `safari close tab` are covered by tests and fixtures, but they are not yet bundled into the runtime JSON file.
-
-## User Override File
-
-User overrides live at:
+用户数据文件路径：
 
 - `~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json`
 
-You can create that file manually to add more searchable shortcuts without rebuilding the app.
-
-Example:
+示例：
 
 ```json
 [
-  {
-    "id": "finder.copy",
-    "app": "Finder",
-    "bundleID": "com.apple.finder",
-    "action": "Copy",
-    "shortcut": "Command+Shift+C",
-    "tokens": ["copy item", "cmd shift c"]
-  },
   {
     "id": "macos.screenshot.area",
     "app": "macOS",
     "bundleID": null,
     "action": "Capture Selected Area",
     "shortcut": "Shift+Command+4",
-    "tokens": ["screenshot", "screen capture", "jie tu", "截图"]
-  },
-  {
-    "id": "safari.close.tab",
-    "app": "Safari",
-    "bundleID": "com.apple.Safari",
-    "action": "Close Tab",
-    "shortcut": "Command+W",
-    "tokens": ["close current tab", "close tab"]
+    "tokens": ["screenshot", "screen capture", "截图", "jie tu"]
   }
 ]
 ```
 
-Behavior:
+说明：
 
-- Saving valid JSON triggers an automatic reload
-- If your current query still matches, the query is preserved
-- If the selected item still exists, selection is preserved
-- If the file contains invalid JSON, the previous valid index keeps serving results
+- 保存有效 JSON 后会自动重载
+- 如果 JSON 无效，应用会继续使用最近一次有效数据
 
-## App Settings File
+## 已知说明
 
-App settings live at:
+- 当前内置数据集比较小，建议结合 `shortcuts.user.json` 扩展常用快捷键。
+- 当前版本是“纯查询型”工具，`Return` 不触发执行动作。
 
-- `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json`
+## 发布打包（给维护者）
 
-Example:
+仓库内置一键打包脚本，会生成可分发 zip：
 
-```json
-{"toggleHotkey":"Control+Space"}
+```bash
+./scripts/package-app.sh
 ```
 
-Behavior:
+输出文件：
 
-- Missing file falls back to `Control+Space`
-- Valid changes hot-reload without restarting the app
-- Invalid JSON or invalid hotkey keeps the previous working hotkey and records diagnostics
+- `dist/ShortcutLauncher-macOS.zip`
 
-## Development
-
-- Generate the project with `xcodegen generate`
-- Build with `xcodebuild -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -configuration Debug -destination 'platform=macOS' build`
-- Test with `xcodebuild test -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -destination 'platform=macOS' -derivedDataPath /tmp/shortcutlauncher-derived`
-
-## Verification
-
-### Automated
-
-- Run `xcodebuild test -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -destination 'platform=macOS' -derivedDataPath /tmp/shortcutlauncher-derived`
-
-### GUI Manual Acceptance
-
-1. Launch the app from Xcode and confirm the `⌘` menu bar item appears.
-2. Press `Control + Space` and confirm the floating search panel appears in the center of the current display.
-3. Type `copy` and confirm the `Finder / Copy / ⌘C` result appears.
-4. Clear the query, then type `cmd c` and `⌘c` and confirm the same result is still found.
-5. Use Up and Down arrow keys and confirm selection clamps instead of wrapping.
-6. Press `Esc` and confirm the panel closes immediately.
-7. Open the panel again and confirm it starts from a fresh empty query.
-8. Click the menu bar item and use `Open Search`, `Open User Shortcuts`, `Open Settings File`, `Diagnostics`, and `Quit` once each.
-9. Create the user override file shown above and save it.
-10. Reopen the panel and search `jie tu` or `safari close tab`; confirm the new records now appear.
-11. Keep a query open, edit the JSON with another valid change, save, and confirm query plus selection survive reload when possible.
-12. Break the JSON deliberately, save it, and confirm the old valid results still work.
-13. Edit `settings.json` to `{"toggleHotkey":"Option+Escape"}`, save, and confirm hotkey switches without restart.
-14. Break `settings.json` with invalid JSON or invalid hotkey and confirm the previous working hotkey stays active.
-
-### Current Gaps In Manual Acceptance
-
-The following spec items still need a real manual pass on your machine:
-
-- repeated `Control + Space` toggle feel and latency
-- click-outside and resign-key dismissal behavior
-- fullscreen-space behavior
-- hotkey conflict behavior on your macOS setup
+该包默认未做 Developer ID 签名和公证。如果用于公开分发，建议后续补充签名与 notarization 流程。

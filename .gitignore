@@ -2,6 +2,7 @@
 DerivedData/
 .deriveddata/
 build/
+dist/
 *.xcworkspace
 xcuserdata/
 .worktrees/
