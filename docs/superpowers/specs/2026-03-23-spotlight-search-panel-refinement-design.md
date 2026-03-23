@@ -1,0 +1,193 @@
+# Spotlight Search Panel Refinement Design
+
+Date: 2026-03-23
+Status: Draft for spec review
+
+## Summary
+
+Refine the existing search panel so it actually feels closer to macOS Spotlight while preserving the app's shortcut-first read-only workflow. This design covers two kinds of changes only:
+
+- Visual refinement toward the approved `A3` direction: a Spotlight-like floating surface with more restrained information hierarchy.
+- Functional fixes for keyboard selection and single-result display so the UI behaves correctly under manual and automated acceptance.
+
+This is a focused UI-and-interaction pass. It does not change the search index, shortcut data model, or result ranking logic.
+
+## Goals
+
+- Make the search panel read visually as one coherent Spotlight-style floating surface.
+- Emphasize `action + shortcut` as the primary information, with `app` as secondary metadata.
+- Ensure up/down keyboard navigation always changes the selected result when multiple results exist.
+- Ensure a single selected result remains fully visible and is not clipped or partially hidden.
+- Add automated regression coverage for the above interaction requirements.
+
+## Non-Goals
+
+- No changes to search indexing, matching, scoring, or data loading.
+- No changes to the global hotkey behavior or panel lifecycle outside sizing and layout polish.
+- No in-app editing, result execution, or additional keyboard shortcuts.
+- No pixel-perfect clone of Spotlight; the target is recognizably Spotlight-like while remaining tuned for shortcut readability.
+
+## User-Visible Problems To Fix
+
+### Problem 1: The panel does not feel like Spotlight
+
+The current implementation is softer than before, but it still reads like a generic SwiftUI card instead of a native Spotlight-style panel. The main causes are:
+
+- panel shape and proportions are still too close to a standard card
+- top search field and result list do not feel like one continuous surface
+- row presentation is still too explicitly card-like
+- information density is not yet arranged around a primary `action + shortcut` read
+
+### Problem 2: Arrow-key selection is not advancing through results
+
+The user reports that pressing the up/down keys does not move the effective selection to different shortcut rows. The implementation must be treated as incorrect until automated tests and manual checks prove:
+
+- selection changes when multiple results exist
+- selection clamps at the top and bottom
+- UI selection state updates with the underlying selection change
+
+### Problem 3: A single selected result is displayed incompletely
+
+When there is exactly one selected result, part of the row is not fully visible. This is a layout bug. The implementation must guarantee that:
+
+- the selected row can render all of its intended content
+- container sizing does not crop the selected row
+- selected-state auxiliary text does not push content outside the visible container
+
+## Approved Product Direction
+
+The approved direction is `A3`:
+
+- Visual foundation of option `A`: closely aligned to the native Spotlight feel.
+- Information hierarchy made even more restrained: default emphasis on `action + shortcut`.
+- `app` remains visible but visually lighter.
+- Additional metadata, if retained, must not dominate the row or create clipping risk.
+
+This means the panel should feel more like one translucent system surface and less like a stack of independently boxed list cards.
+
+## Design
+
+### Panel Structure
+
+The panel should keep the current two-part logical structure but visually present as a single surface:
+
+1. Search header
+   - integrated magnifying-glass icon
+   - large Spotlight-style input text
+   - subtle separator between header and results
+
+2. Results region
+   - visually continuous with the header
+   - compact, vertically scannable list
+   - no strong "card pile" feeling for unselected rows
+
+The overall silhouette should move closer to Spotlight by adjusting:
+
+- corner radius
+- interior padding
+- header height
+- results viewport height
+- panel width/height ratio in `SearchPanelController`
+
+### Result Row Hierarchy
+
+Each result row should use the following hierarchy:
+
+1. Primary: action
+2. Primary-secondary: shortcut glyph/string
+3. Secondary: app
+4. Tertiary: any additional helper text only if it does not compete with the above or create clipping
+
+Design rules:
+
+- Unselected rows should be mostly flat and lightweight.
+- Selected row should read as a highlighted lane within the same surface, not as a separate elevated card.
+- Shortcut display should remain crisp and immediately readable.
+- App name should stay visible but intentionally quieter than action and shortcut.
+- If alias/helper text is shown, it must be optional and layout-safe. It should disappear before causing clipping or crowding.
+
+### Single-Result Layout Rule
+
+When exactly one result is visible and selected:
+
+- the row must fit fully inside the results viewport
+- vertical padding and computed list height must account for selected-state content
+- scrolling should not be required just to see the only result
+
+The layout should therefore derive its minimum visible height from the tallest valid selected-row state, not from the unselected-row estimate.
+
+## Interaction Requirements
+
+### Keyboard Selection
+
+For a non-empty query with results:
+
+- the first result is selected by default
+- `down` moves selection to the next result
+- `up` moves selection to the previous result
+- selection stops at bounds and does not wrap
+- when only one result exists, up/down remain harmless no-ops while preserving the selected result
+
+### UI Synchronization
+
+Selection behavior is only acceptable if both conditions hold:
+
+- the underlying selection identifier changes correctly in the view model
+- the visible highlighted row updates to reflect that identifier
+
+If the current bug is caused by view-model state, fix it there. If the bug is caused by SwiftUI view update or layout behavior, fix the view layer. The implementation may touch both, but only as needed to satisfy the acceptance criteria.
+
+## Implementation Boundaries
+
+Primary files expected to change:
+
+- `ShortcutLauncher/Features/Search/SearchView.swift`
+- `ShortcutLauncher/Features/Search/SearchResultRowView.swift`
+- `ShortcutLauncher/Features/Search/EmptyStateView.swift`
+- `ShortcutLauncher/App/SearchPanelController.swift`
+- relevant search view-model and test files only if needed for keyboard-selection correctness
+
+Boundaries:
+
+- keep the search pipeline unchanged
+- avoid introducing new data dependencies
+- avoid broad refactors unrelated to the panel
+- preserve current dismiss/show semantics
+
+## Error Handling And Regression Safety
+
+- If helper text creates layout instability, prefer removing or conditionally hiding it rather than forcing more vertical density.
+- If panel resizing is needed, it must still center correctly on the active screen and preserve existing show/hide behavior.
+- If the selection bug exposes a mismatch between model state and rendered state, the fix must be covered by regression tests before visual polish is considered complete.
+
+## Acceptance Criteria
+
+### Manual Acceptance
+
+Use queries that return multiple results, such as terms for screenshots or tab management:
+
+- panel reads as a Spotlight-like single material surface
+- action and shortcut are immediately scannable
+- app name is visible but secondary
+- pressing `down` repeatedly advances through rows until the last row
+- pressing `up` repeatedly advances back to the first row
+- when a query returns one result, that row is fully visible with no clipping
+
+### Automated Acceptance
+
+At minimum, automated tests must prove:
+
+- non-empty query selects the first result when results exist
+- repeated move-down operations advance selection across multiple records and clamp at the end
+- repeated move-up operations advance selection across multiple records and clamp at the start
+- one-result scenarios keep a stable valid selection under move commands
+- any newly introduced sizing or layout helper logic used to prevent clipping is covered by tests where practical
+
+## Verification
+
+Required verification commands before claiming completion:
+
+- `xcodebuild test -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -destination 'platform=macOS'`
+- `xcodebuild -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -configuration Debug -destination 'platform=macOS' build`
+
+Manual verification is still required for the final visual comparison against Spotlight-like behavior.
