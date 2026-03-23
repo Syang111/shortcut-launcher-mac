@@ -13,20 +13,22 @@ struct EmptyStateView: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "command")
-                .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(.secondary)
+        VStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 26, weight: .medium))
+                .foregroundStyle(Color.secondary.opacity(0.9))
 
             Text(title)
                 .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color.primary.opacity(0.92))
 
             Text(message)
                 .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary.opacity(0.9))
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
+                .frame(maxWidth: 300)
         }
-        .frame(maxWidth: .infinity, minHeight: 220)
+        .frame(maxWidth: .infinity, minHeight: 236)
+        .padding(.horizontal, 24)
     }
 }

@@ -12,14 +12,28 @@ struct SearchView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TextField("Search shortcuts", text: queryBinding)
-                .textFieldStyle(.plain)
-                .font(.system(size: 26, weight: .medium))
-                .focused($queryFocused)
-                .onSubmit {
-                    viewModel.handleReturn()
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.secondary)
+
+                TextField("Search shortcuts", text: queryBinding)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 27, weight: .medium))
+                    .focused($queryFocused)
+                    .onSubmit {
+                        viewModel.handleReturn()
+                    }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 16)
+
+            Rectangle()
+                .fill(Color.primary.opacity(0.09))
+                .frame(height: 1)
+                .padding(.horizontal, 14)
 
             Group {
                 if viewModel.query.isEmpty {
@@ -31,7 +45,7 @@ struct SearchView: View {
                     )
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 8) {
+                        LazyVStack(spacing: 6) {
                             ForEach(viewModel.results) { record in
                                 SearchResultRowView(
                                     record: record,
@@ -39,17 +53,22 @@ struct SearchView: View {
                                 )
                             }
                         }
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 10)
                     }
                     .frame(maxHeight: listHeight)
                 }
             }
+            .padding(.bottom, 12)
         }
-        .padding(20)
         .frame(width: 640)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(.regularMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
         )
         .onAppear {
             queryFocused = true
@@ -66,7 +85,7 @@ struct SearchView: View {
     }
 
     private var listHeight: CGFloat {
-        CGFloat(min(viewModel.results.count, 8)) * 68
+        CGFloat(min(viewModel.results.count, 8)) * 74 + 8
     }
 
     private func handleMoveCommand(_ direction: MoveCommandDirection) {
