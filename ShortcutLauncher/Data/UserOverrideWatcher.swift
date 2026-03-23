@@ -49,68 +49,147 @@ actor ReloadCoordinator: SearchIndexReloadCoordinating {
 }
 
 final class UserOverrideWatcher: FileWatching {
-    private var directoryFileDescriptor: CInt = -1
+    private struct ObservedFileState: Equatable {
+        let exists: Bool
+        let modificationDate: Date?
+        let fileSize: UInt64?
+    }
+
+    private let fileManager: FileManager
+    private let stateQueue = DispatchQueue(label: "com.shiyang.shortcutlauncher.user-override-watcher")
+    private let queueKey = DispatchSpecificKey<Void>()
     private var source: DispatchSourceFileSystemObject?
-    private var pendingReloadTask: Task<Void, Never>?
+    private var pendingReloadWorkItem: DispatchWorkItem?
+    private var observedFileURL: URL?
+    private var lastObservedFileState: ObservedFileState?
+    private var generation: UInt64 = 0
+
+    init(fileManager: FileManager = .default) {
+        self.fileManager = fileManager
+        stateQueue.setSpecific(key: queueKey, value: ())
+    }
 
     func start(url: URL, onChange: @escaping @Sendable () -> Void) {
+        withStateSync {
+            startLocked(url: url, onChange: onChange)
+        }
+    }
+
+    func stop() {
+        withStateSync {
+            stopLocked()
+        }
+    }
+
+    private func scheduleReload(
+        expectedGeneration: UInt64,
+        onChange: @escaping @Sendable () -> Void
+    ) {
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else {
+                return
+            }
+
+            guard self.generation == expectedGeneration else {
+                return
+            }
+
+            guard let observedFileURL = self.observedFileURL else {
+                return
+            }
+
+            let nextFileState = self.fileState(for: observedFileURL)
+            guard nextFileState != self.lastObservedFileState else {
+                return
+            }
+
+            self.lastObservedFileState = nextFileState
+            onChange()
+        }
+
+        let schedulingState = withStateSync { () -> (DispatchWorkItem?, Bool) in
+            guard generation == expectedGeneration else {
+                return (nil, false)
+            }
+
+            let previousWorkItem = pendingReloadWorkItem
+            pendingReloadWorkItem = workItem
+            return (previousWorkItem, true)
+        }
+
+        guard schedulingState.1 else {
+            workItem.cancel()
+            return
+        }
+
+        schedulingState.0?.cancel()
+        stateQueue.asyncAfter(deadline: .now() + .milliseconds(300), execute: workItem)
+    }
+
+    private func fileState(for url: URL) -> ObservedFileState {
+        guard fileManager.fileExists(atPath: url.path),
+              let attributes = try? fileManager.attributesOfItem(atPath: url.path) else {
+            return ObservedFileState(exists: false, modificationDate: nil, fileSize: nil)
+        }
+
+        return ObservedFileState(
+            exists: true,
+            modificationDate: attributes[.modificationDate] as? Date,
+            fileSize: attributes[.size] as? UInt64
+        )
+    }
+
+    deinit {
         stop()
+    }
+
+    private func withStateSync<T>(_ body: () -> T) -> T {
+        if DispatchQueue.getSpecific(key: queueKey) != nil {
+            return body()
+        }
+        return stateQueue.sync(execute: body)
+    }
+
+    private func startLocked(url: URL, onChange: @escaping @Sendable () -> Void) {
+        stopLocked()
+        let initialFileState = fileState(for: url)
 
         let directoryURL = url.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
         let descriptor = open(directoryURL.path, O_EVTONLY)
         guard descriptor >= 0 else {
             return
         }
 
-        directoryFileDescriptor = descriptor
-
         let eventMask: DispatchSource.FileSystemEvent = [.write, .rename, .delete, .extend, .attrib]
+        let nextGeneration = generation
         let source = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: descriptor,
             eventMask: eventMask,
-            queue: DispatchQueue.global(qos: .utility)
+            queue: stateQueue
         )
 
         source.setEventHandler { [weak self] in
-            self?.scheduleReload(onChange: onChange)
+            self?.scheduleReload(expectedGeneration: nextGeneration, onChange: onChange)
         }
-        source.setCancelHandler { [weak self] in
-            guard let self else {
-                return
-            }
-
-            if self.directoryFileDescriptor >= 0 {
-                close(self.directoryFileDescriptor)
-                self.directoryFileDescriptor = -1
-            }
+        source.setCancelHandler {
+            close(descriptor)
         }
 
+        observedFileURL = url
+        lastObservedFileState = initialFileState
         self.source = source
         source.resume()
     }
 
-    func stop() {
-        pendingReloadTask?.cancel()
-        pendingReloadTask = nil
+    private func stopLocked() {
+        generation &+= 1
+        pendingReloadWorkItem?.cancel()
+        pendingReloadWorkItem = nil
         source?.cancel()
         source = nil
-    }
-
-    private func scheduleReload(onChange: @escaping @Sendable () -> Void) {
-        pendingReloadTask?.cancel()
-        pendingReloadTask = Task {
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard !Task.isCancelled else {
-                return
-            }
-
-            onChange()
-        }
-    }
-
-    deinit {
-        stop()
+        observedFileURL = nil
+        lastObservedFileState = nil
     }
 }

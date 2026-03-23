@@ -139,7 +139,7 @@ final class HotkeyManager {
             return currentHotkey
         }
 
-        guard let descriptor = descriptor(for: preferredHotkey) else {
+        guard let descriptor = makeGlobalHotkeyDescriptor(for: preferredHotkey) else {
             recordDiagnostic(
                 level: .error,
                 message: "failed to validate replacement hotkey '\(preferredHotkey)'"
@@ -202,7 +202,7 @@ final class HotkeyManager {
     ) throws -> String? {
         attemptedHotkeys.append(hotkeyString)
 
-        guard let descriptor = descriptor(for: hotkeyString) else {
+        guard let descriptor = makeGlobalHotkeyDescriptor(for: hotkeyString) else {
             recordDiagnostic(
                 level: .error,
                 message: "failed to validate hotkey '\(hotkeyString)'"
@@ -228,36 +228,6 @@ final class HotkeyManager {
                 message: diagnosticMessage(for: error, hotkeyString: hotkeyString)
             )
             return nil
-        }
-    }
-
-    private func descriptor(for hotkeyString: String) -> HotkeyDescriptor? {
-        guard let chord = try? ShortcutKeyChord.parse(hotkeyString),
-              let keyCode = keyCode(for: chord.key) else {
-            return nil
-        }
-
-        let modifiers = chord.modifiers.reduce(UInt32(0)) { partialResult, modifier in
-            partialResult | modifierFlag(for: modifier)
-        }
-
-        return HotkeyDescriptor(keyCode: keyCode, modifiers: modifiers)
-    }
-
-    private func keyCode(for key: String) -> UInt32? {
-        keyCodeByKey[key]
-    }
-
-    private func modifierFlag(for modifier: Modifier) -> UInt32 {
-        switch modifier {
-        case .control:
-            return UInt32(controlKey)
-        case .option:
-            return UInt32(optionKey)
-        case .shift:
-            return UInt32(shiftKey)
-        case .command:
-            return UInt32(cmdKey)
         }
     }
 
@@ -297,7 +267,7 @@ final class HotkeyManager {
     }
 }
 
-private struct HotkeyDescriptor {
+struct GlobalHotkeyDescriptor {
     let keyCode: UInt32
     let modifiers: UInt32
 }
@@ -373,6 +343,38 @@ private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
 
 private func fourCharCode(from string: String) -> OSType {
     string.utf8.reduce(0) { ($0 << 8) + OSType($1) }
+}
+
+func makeGlobalHotkeyDescriptor(for hotkeyString: String) -> GlobalHotkeyDescriptor? {
+    guard let chord = try? ShortcutKeyChord.parse(hotkeyString) else {
+        return nil
+    }
+    return makeGlobalHotkeyDescriptor(for: chord)
+}
+
+func makeGlobalHotkeyDescriptor(for chord: ShortcutKeyChord) -> GlobalHotkeyDescriptor? {
+    guard let keyCode = keyCodeByKey[chord.key] else {
+        return nil
+    }
+
+    let modifiers = chord.modifiers.reduce(UInt32(0)) { partialResult, modifier in
+        partialResult | modifierFlag(for: modifier)
+    }
+
+    return GlobalHotkeyDescriptor(keyCode: keyCode, modifiers: modifiers)
+}
+
+private func modifierFlag(for modifier: Modifier) -> UInt32 {
+    switch modifier {
+    case .control:
+        return UInt32(controlKey)
+    case .option:
+        return UInt32(optionKey)
+    case .shift:
+        return UInt32(shiftKey)
+    case .command:
+        return UInt32(cmdKey)
+    }
 }
 
 private let keyCodeByKey: [String: UInt32] = [

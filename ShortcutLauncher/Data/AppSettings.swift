@@ -12,7 +12,11 @@ struct AppSettings: Codable, Equatable {
 
     func validatedToggleHotkey() throws -> ShortcutKeyChord {
         do {
-            return try ShortcutKeyChord.parse(toggleHotkey)
+            let chord = try ShortcutKeyChord.parse(toggleHotkey)
+            guard makeGlobalHotkeyDescriptor(for: chord) != nil else {
+                throw AppSettingsValidationError.invalidToggleHotkey(toggleHotkey)
+            }
+            return chord
         } catch {
             throw AppSettingsValidationError.invalidToggleHotkey(toggleHotkey)
         }

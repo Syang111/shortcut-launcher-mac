@@ -122,24 +122,123 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
     }
 
-    private func makeEnvironment(
-        diagnosticsStore: DiagnosticsStore,
-        settingsProvider: some AppSettingsProviding,
-        hotkeyManager: HotkeyManager,
-        reloadCoordinator: some SearchIndexReloadCoordinating = TestReloadCoordinator()
-    ) -> AppEnvironment {
-        AppEnvironment(
-            diagnosticsStore: diagnosticsStore,
-            searchViewModel: SearchViewModel(index: SearchIndex(documents: [])),
-            appSettingsStore: settingsProvider,
-            reloadCoordinator: reloadCoordinator,
-            searchPanelController: TestSearchPanelController(),
-            hotkeyManager: hotkeyManager,
-            userOverrideWatcher: TestFileWatcher(),
-            settingsWatcher: TestFileWatcher(),
-            alertPresenter: { _, _ in }
+    func test_real_watcher_callbacks_keep_settings_and_shortcut_reload_failures_independent() async throws {
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
         )
+        let settingsURL = rootURL.appendingPathComponent("settings.json")
+        let userShortcutsURL = rootURL.appendingPathComponent("shortcuts.user.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+        try Data("[]".utf8).write(to: userShortcutsURL)
+
+        let diagnosticsStore = DiagnosticsStore()
+        let registrar = TestGlobalHotkeyRegistrar()
+        let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let reloadCoordinator = TestReloadCoordinator(userURL: userShortcutsURL)
+        reloadCoordinator.reloadError = TestFailure(message: "shortcut reload failed")
+        let environment = makeEnvironment(
+            diagnosticsStore: diagnosticsStore,
+            settingsProvider: FileBackedAppSettingsProvider(url: settingsURL),
+            hotkeyManager: manager,
+            reloadCoordinator: reloadCoordinator
+        )
+
+        try environment.configureInitialHotkeyForTesting()
+
+        let settingsWatcher = UserOverrideWatcher()
+        let shortcutsWatcher = UserOverrideWatcher()
+        defer {
+            settingsWatcher.stop()
+            shortcutsWatcher.stop()
+            try? FileManager.default.removeItem(at: rootURL)
+        }
+
+        let invalidSettingsReloaded = expectation(description: "invalid settings reload")
+        let shortcutReloaded = expectation(description: "shortcut reload")
+        let validSettingsReloaded = expectation(description: "valid settings reload")
+        let settingsShouldStayQuietForShortcutWrite = expectation(
+            description: "settings watcher stays quiet for shortcut write"
+        )
+        settingsShouldStayQuietForShortcutWrite.isInverted = true
+        var settingsReloadCount = 0
+        var allowSecondSettingsReload = false
+
+        settingsWatcher.start(url: settingsURL) {
+            Task { @MainActor in
+                settingsReloadCount += 1
+                try? environment.reloadHotkeyFromSettingsForTesting()
+
+                if settingsReloadCount == 1 {
+                    invalidSettingsReloaded.fulfill()
+                } else if settingsReloadCount == 2, allowSecondSettingsReload {
+                    validSettingsReloaded.fulfill()
+                } else {
+                    settingsShouldStayQuietForShortcutWrite.fulfill()
+                }
+            }
+        }
+
+        shortcutsWatcher.start(url: userShortcutsURL) {
+            Task { @MainActor in
+                await environment.reloadUserOverridesForTesting()
+                shortcutReloaded.fulfill()
+            }
+        }
+
+        try Data("{".utf8).write(to: settingsURL, options: .atomic)
+        await fulfillment(of: [invalidSettingsReloaded], timeout: 2.0)
+
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Control+Space")
+        XCTAssertTrue(diagnosticsStore.contains("failed to reload settings"))
+        XCTAssertEqual(reloadCoordinator.reloadCallCount, 0)
+
+        try Data(#"[{"id":"changed"}]"#.utf8).write(to: userShortcutsURL, options: .atomic)
+        await fulfillment(
+            of: [shortcutReloaded, settingsShouldStayQuietForShortcutWrite],
+            timeout: 1.0
+        )
+
+        XCTAssertTrue(diagnosticsStore.contains("failed to reload user overrides"))
+        XCTAssertEqual(reloadCoordinator.reloadCallCount, 1)
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Control+Space")
+        XCTAssertEqual(settingsReloadCount, 1)
+
+        allowSecondSettingsReload = true
+        try Data(#"{"toggleHotkey":"Option+Escape"}"#.utf8).write(to: settingsURL, options: .atomic)
+        await fulfillment(of: [validSettingsReloaded], timeout: 2.0)
+
+        XCTAssertEqual(
+            registrar.attempts,
+            [
+                TestGlobalHotkeyRegistrar.Attempt(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey)),
+                TestGlobalHotkeyRegistrar.Attempt(keyCode: UInt32(kVK_Escape), modifiers: UInt32(optionKey))
+            ]
+        )
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
     }
+
+}
+
+@MainActor
+private func makeEnvironment(
+    diagnosticsStore: DiagnosticsStore,
+    settingsProvider: some AppSettingsProviding,
+    hotkeyManager: HotkeyManager,
+    reloadCoordinator: some SearchIndexReloadCoordinating = TestReloadCoordinator()
+) -> AppEnvironment {
+    AppEnvironment(
+        diagnosticsStore: diagnosticsStore,
+        searchViewModel: SearchViewModel(index: SearchIndex(documents: [])),
+        appSettingsStore: settingsProvider,
+        reloadCoordinator: reloadCoordinator,
+        searchPanelController: TestSearchPanelController(),
+        hotkeyManager: hotkeyManager,
+        userOverrideWatcher: TestFileWatcher(),
+        settingsWatcher: TestFileWatcher(),
+        alertPresenter: { _, _ in }
+    )
 }
 
 private struct TestFailure: LocalizedError {
@@ -182,7 +281,11 @@ private final class TestReloadCoordinator: SearchIndexReloadCoordinating {
     var reloadCallCount = 0
     var loadInitialError: Error?
     var reloadError: Error?
-    private let userURL = URL(fileURLWithPath: "/tmp/shortcuts.user.json")
+    private let userURL: URL
+
+    init(userURL: URL = URL(fileURLWithPath: "/tmp/shortcuts.user.json")) {
+        self.userURL = userURL
+    }
 
     func userOverrideURL() async -> URL {
         userURL
@@ -255,5 +358,195 @@ private final class TestGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
         return GlobalHotkeyRegistrationToken(id: tokenID) { [weak self] in
             self?.unregisteredTokens.append(tokenID)
         }
+    }
+}
+
+final class UserOverrideWatcherIntegrationTests: XCTestCase {
+    func test_watchers_on_same_directory_only_fire_for_their_target_files() throws {
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let settingsURL = rootURL.appendingPathComponent("settings.json")
+        let userShortcutsURL = rootURL.appendingPathComponent("shortcuts.user.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+        try Data("[]".utf8).write(to: userShortcutsURL)
+
+        let settingsWatcher = UserOverrideWatcher()
+        let shortcutsWatcher = UserOverrideWatcher()
+
+        let settingsChanged = expectation(description: "settings watcher fires")
+        let shortcutsShouldStayQuiet = expectation(description: "shortcuts watcher stays quiet")
+        shortcutsShouldStayQuiet.isInverted = true
+
+        settingsWatcher.start(url: settingsURL) {
+            settingsChanged.fulfill()
+        }
+        shortcutsWatcher.start(url: userShortcutsURL) {
+            shortcutsShouldStayQuiet.fulfill()
+        }
+
+        try Data(#"{"toggleHotkey":"Option+Escape"}"#.utf8).write(to: settingsURL, options: .atomic)
+
+        wait(for: [settingsChanged, shortcutsShouldStayQuiet], timeout: 2.0)
+
+        settingsWatcher.stop()
+        shortcutsWatcher.stop()
+        try? FileManager.default.removeItem(at: rootURL)
+    }
+
+    func test_restarting_same_watcher_keeps_new_target_active_and_filtered() throws {
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let firstURL = rootURL.appendingPathComponent("settings.json")
+        let secondURL = rootURL.appendingPathComponent("shortcuts.user.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: firstURL)
+        try Data("[]".utf8).write(to: secondURL)
+
+        let watcher = UserOverrideWatcher()
+        let secondChanged = expectation(description: "new target watcher fires")
+        let firstShouldStayQuiet = expectation(description: "old target stays quiet after restart")
+        firstShouldStayQuiet.isInverted = true
+        var callbackCount = 0
+
+        watcher.start(url: firstURL) {
+            // no-op; this watcher gets replaced immediately.
+        }
+        watcher.start(url: secondURL) {
+            callbackCount += 1
+            if callbackCount == 1 {
+                secondChanged.fulfill()
+            } else {
+                firstShouldStayQuiet.fulfill()
+            }
+        }
+
+        try Data(#"[{"id":"changed"}]"#.utf8).write(to: secondURL, options: .atomic)
+        wait(for: [secondChanged], timeout: 2.0)
+
+        try Data(#"{"toggleHotkey":"Option+Escape"}"#.utf8).write(to: firstURL, options: .atomic)
+        wait(for: [firstShouldStayQuiet], timeout: 1.0)
+
+        watcher.stop()
+        try? FileManager.default.removeItem(at: rootURL)
+    }
+
+    func test_stop_during_debounce_cancels_pending_reload_callback() throws {
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let settingsURL = rootURL.appendingPathComponent("settings.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+
+        let watcher = UserOverrideWatcher()
+        let callbackShouldStayQuiet = expectation(description: "callback should stay quiet after stop")
+        callbackShouldStayQuiet.isInverted = true
+
+        watcher.start(url: settingsURL) {
+            callbackShouldStayQuiet.fulfill()
+        }
+
+        try Data(#"{"toggleHotkey":"Option+Escape"}"#.utf8).write(to: settingsURL, options: .atomic)
+        watcher.stop()
+
+        wait(for: [callbackShouldStayQuiet], timeout: 0.8)
+        try? FileManager.default.removeItem(at: rootURL)
+    }
+
+    func test_concurrent_lifecycle_calls_keep_latest_target_active() throws {
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let firstURL = rootURL.appendingPathComponent("settings.json")
+        let secondURL = rootURL.appendingPathComponent("shortcuts.user.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: firstURL)
+        try Data("[]".utf8).write(to: secondURL)
+
+        let watcher = UserOverrideWatcher()
+        let staleFirstWatcherFired = expectation(description: "stale first watcher should stay quiet")
+        staleFirstWatcherFired.isInverted = true
+
+        let group = DispatchGroup()
+        for _ in 0..<40 {
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                watcher.start(url: firstURL) {
+                    staleFirstWatcherFired.fulfill()
+                }
+                group.leave()
+            }
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated).async {
+                watcher.stop()
+                group.leave()
+            }
+        }
+        group.wait()
+
+        let latestTargetChanged = expectation(description: "latest target watcher fires")
+        watcher.start(url: secondURL) {
+            latestTargetChanged.fulfill()
+        }
+
+        try Data(#"[{"id":"latest"}]"#.utf8).write(to: secondURL, options: .atomic)
+        wait(for: [latestTargetChanged], timeout: 2.0)
+
+        try Data(#"{"toggleHotkey":"Option+Escape"}"#.utf8).write(to: firstURL, options: .atomic)
+        wait(for: [staleFirstWatcherFired], timeout: 1.0)
+
+        watcher.stop()
+        try? FileManager.default.removeItem(at: rootURL)
+    }
+
+}
+
+private final class FileBackedAppSettingsProvider: AppSettingsProviding {
+    private let url: URL
+
+    init(url: URL) {
+        self.url = url
+    }
+
+    func settingsURL() -> URL {
+        url
+    }
+
+    func load() throws -> AppSettings {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw AppSettingsStoreError.readFailed(
+                "failed to read settings at \(url.path): \(error.localizedDescription)"
+            )
+        }
+
+        let settings: AppSettings
+        do {
+            settings = try JSONDecoder().decode(AppSettings.self, from: data)
+        } catch {
+            throw AppSettingsStoreError.invalidJSON(
+                "invalid JSON in \(url.path): \(error.localizedDescription)"
+            )
+        }
+
+        do {
+            _ = try settings.validatedToggleHotkey()
+        } catch let validationError as AppSettingsValidationError {
+            switch validationError {
+            case .invalidToggleHotkey(let value):
+                throw AppSettingsStoreError.invalidToggleHotkey(value)
+            }
+        }
+
+        return settings
     }
 }

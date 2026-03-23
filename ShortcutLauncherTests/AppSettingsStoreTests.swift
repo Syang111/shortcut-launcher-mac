@@ -81,6 +81,19 @@ final class AppSettingsStoreTests: XCTestCase {
         }
     }
 
+    func test_parser_supported_but_unregistrable_hotkey_is_rejected() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"F21"}"#, to: url)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual(
+                error as? AppSettingsStoreError,
+                .invalidToggleHotkey("F21")
+            )
+        }
+    }
+
     func test_read_error_throws_read_failed_error() throws {
         let store = makeStore()
         let url = store.settingsURL()
