@@ -98,6 +98,15 @@ struct SearchQueryTextField: NSViewRepresentable {
         func handle(_ command: SearchTextFieldCommand) {
             parent.onCommand(command)
         }
+
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+            guard let command = SearchTextFieldCommand(selector: commandSelector) else {
+                return false
+            }
+
+            handle(command)
+            return true
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import ShortcutLauncher
 
@@ -246,6 +247,7 @@ final class SearchViewPresentationTests: XCTestCase {
     }
 }
 
+@MainActor
 final class SearchTextFieldCommandTests: XCTestCase {
     func test_supported_selectors_map_to_search_commands() {
         XCTAssertEqual(
@@ -269,6 +271,95 @@ final class SearchTextFieldCommandTests: XCTestCase {
     func test_unsupported_selectors_do_not_map_to_search_commands() {
         XCTAssertNil(SearchTextFieldCommand(selector: #selector(NSResponder.insertTab(_:))))
     }
+
+    func test_cursor_movement_selectors_do_not_map_to_search_commands() {
+        XCTAssertNil(SearchTextFieldCommand(selector: #selector(NSResponder.moveLeft(_:))))
+        XCTAssertNil(SearchTextFieldCommand(selector: #selector(NSResponder.moveRight(_:))))
+    }
+
+    func test_field_editor_routes_vertical_navigation_commands_to_search_actions() {
+        let recorder = SearchTextFieldCommandRecorder()
+        let coordinator = makeCoordinator(recorder: recorder)
+        let delegate = coordinator as NSControlTextEditingDelegate
+
+        let didHandleDown = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.moveDown(_:))
+        )
+        let didHandleUp = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.moveUp(_:))
+        )
+
+        XCTAssertEqual(didHandleDown, true)
+        XCTAssertEqual(didHandleUp, true)
+        XCTAssertEqual(recorder.commands, [.moveDown, .moveUp])
+    }
+
+    func test_field_editor_leaves_horizontal_cursor_commands_with_text_system() {
+        let recorder = SearchTextFieldCommandRecorder()
+        let coordinator = makeCoordinator(recorder: recorder)
+        let delegate = coordinator as NSControlTextEditingDelegate
+
+        let didHandleLeft = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.moveLeft(_:))
+        )
+        let didHandleRight = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.moveRight(_:))
+        )
+
+        XCTAssertEqual(didHandleLeft, false)
+        XCTAssertEqual(didHandleRight, false)
+        XCTAssertTrue(recorder.commands.isEmpty)
+    }
+
+    func test_field_editor_keeps_submit_and_cancel_commands_mapped() {
+        let recorder = SearchTextFieldCommandRecorder()
+        let coordinator = makeCoordinator(recorder: recorder)
+        let delegate = coordinator as NSControlTextEditingDelegate
+
+        let didHandleSubmit = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.insertNewline(_:))
+        )
+        let didHandleCancel = delegate.control?(
+            NSTextField(),
+            textView: NSTextView(),
+            doCommandBy: #selector(NSResponder.cancelOperation(_:))
+        )
+
+        XCTAssertEqual(didHandleSubmit, true)
+        XCTAssertEqual(didHandleCancel, true)
+        XCTAssertEqual(recorder.commands, [.submit, .cancel])
+    }
+
+    private func makeCoordinator(
+        recorder: SearchTextFieldCommandRecorder
+    ) -> SearchQueryTextField.Coordinator {
+        var text = ""
+        let field = SearchQueryTextField(
+            text: Binding(
+                get: { text },
+                set: { text = $0 }
+            ),
+            placeholder: "Search shortcuts",
+            fontSize: SearchViewPresentation.searchFieldFontSize,
+            onCommand: { recorder.commands.append($0) }
+        )
+
+        return field.makeCoordinator()
+    }
+}
+
+private final class SearchTextFieldCommandRecorder {
+    var commands: [SearchTextFieldCommand] = []
 }
 
 private extension SearchIndex {
