@@ -2,9 +2,14 @@
 
 一个面向 macOS 的快捷键查询工具：按下热键呼出搜索框，输入关键词（支持模糊匹配），立即查看快捷键列表。
 
+项目地址：
+
+- https://github.com/Syang111/shortcut-launcher-mac
+- Releases 下载页：https://github.com/Syang111/shortcut-launcher-mac/releases
+
 ## 下载安装（给最终用户）
 
-1. 下载发布包 `ShortcutLauncher-macOS.dmg`。
+1. 打开 Releases 下载页，下载最新 `ShortcutLauncher-macOS.dmg`。
 2. 双击打开 dmg 安装盘。
 3. 将 `ShortcutLauncher.app` 拖到 `Applications`。
 4. 从“应用程序”中打开 `ShortcutLauncher`，菜单栏出现 `⌘` 图标后即可使用。
