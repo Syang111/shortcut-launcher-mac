@@ -105,8 +105,10 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
 
         if let hostingController {
             hostingController.rootView = rootView
+            styleHostingView(hostingController.view)
         } else {
             let hostingController = NSHostingController(rootView: rootView)
+            styleHostingView(hostingController.view)
             panel.contentViewController = hostingController
             self.hostingController = hostingController
         }
@@ -135,6 +137,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
         panel.isOpaque = false
         panel.hasShadow = false
         panel.delegate = self
+        stylePanelContentSurface(panel)
 
         return panel
     }
@@ -238,5 +241,22 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
             height: max(height, SearchViewPresentation.compactPanelHeight),
             didUserMove: didUserMove
         )
+    }
+
+    private func stylePanelContentSurface(_ panel: NSPanel) {
+        guard let contentView = panel.contentView else {
+            return
+        }
+
+        contentView.wantsLayer = true
+        contentView.layer?.backgroundColor = NSColor.clear.cgColor
+        contentView.layer?.cornerRadius = SearchViewPresentation.panelCornerRadius
+        contentView.layer?.cornerCurve = .continuous
+        contentView.layer?.masksToBounds = true
+    }
+
+    private func styleHostingView(_ view: NSView) {
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.clear.cgColor
     }
 }

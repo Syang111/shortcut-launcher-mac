@@ -77,35 +77,33 @@ struct SearchView: View {
             alignment: .top
         )
         .background(
-            ZStack {
-                RoundedRectangle(
-                    cornerRadius: SearchViewPresentation.panelCornerRadius,
-                    style: .continuous
+            RoundedRectangle(
+                cornerRadius: SearchViewPresentation.panelCornerRadius,
+                style: .continuous
+            )
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color(nsColor: NSColor(
+                            calibratedRed: 0.94,
+                            green: 0.94,
+                            blue: 0.95,
+                            alpha: 1
+                        )),
+                        Color(nsColor: NSColor(
+                            calibratedRed: 0.86,
+                            green: 0.86,
+                            blue: 0.87,
+                            alpha: 1
+                        ))
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
-                .fill(.regularMaterial)
-
-                RoundedRectangle(
-                    cornerRadius: SearchViewPresentation.panelCornerRadius,
-                    style: .continuous
-                )
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(nsColor: .windowBackgroundColor).opacity(0.82),
-                            Color(nsColor: .underPageBackgroundColor).opacity(0.68)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            }
+            )
         )
+        .compositingGroup()
         .clipShape(panelShape)
-        .overlay(
-            panelShape
-                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.16), radius: 28, x: 0, y: 18)
         .onMoveCommand(perform: handleMoveCommand)
         .onExitCommand(perform: dismiss)
         .onAppear(perform: updatePanelHeight)
