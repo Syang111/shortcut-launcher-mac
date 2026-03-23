@@ -25,7 +25,9 @@ Add tests that explicitly cover the spec-required state transitions:
 - default first-result selection for non-empty queries with results
 - zero-result queries clear selection
 - non-empty query changes that still return results reset selection to the first visible result
-- multi-result queries move down and up across records before clamping
+- multi-result queries move down and up across intermediate records
+- selection clamps at the first row without wrapping
+- selection clamps at the last row without wrapping
 - one-result queries keep the same selected item when move commands fire
 - multi-result to single-result transitions preserve a valid selected row for the sole visible result
 
@@ -114,7 +116,7 @@ git commit -m "fix: stabilize search panel selection behavior"
 
 - [ ] **Step 1: Update `SearchView` to a single shared panel surface**
 
-Implement one outer rounded material container, one divider, and a results region that uses the presentation helper’s list-height rules. Set the search input text size to remain at least 8 points larger than the result action text size.
+Implement one outer rounded material container, an integrated magnifying-glass icon in the header, one low-contrast header/results divider, and a results region that uses the presentation helper’s list-height rules. Set the search input text size to remain at least 8 points larger than the result action text size.
 
 - [ ] **Step 2: Update `SearchResultRowView` to match the spec**
 
@@ -171,7 +173,8 @@ Launch the built app and verify:
 - app text remains weaker than action text
 - alias/helper text is absent from result rows
 - opening centers the panel on the active screen
-- existing toggle path still opens and hides the panel
+- the global hotkey toggle path still opens and hides the panel
+- the fallback menu path still opens and hides the panel
 - `Esc` still dismisses the panel
 
 - [ ] **Step 4: Commit only if verification-required fixes were needed**
