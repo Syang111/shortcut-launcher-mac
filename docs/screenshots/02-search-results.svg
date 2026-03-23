@@ -1,0 +1,41 @@
+<svg width="1280" height="800" viewBox="0 0 1280 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1f2937"/>
+    </linearGradient>
+    <linearGradient id="search" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="list" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#dbe3ed"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="800" fill="url(#bg2)"/>
+  <circle cx="1110" cy="660" r="180" fill="#475569" opacity="0.22"/>
+
+  <g transform="translate(280, 200)">
+    <rect x="0" y="0" rx="24" ry="24" width="720" height="400" fill="url(#list)" stroke="#cbd5e1"/>
+    <rect x="0" y="0" rx="24" ry="24" width="720" height="94" fill="url(#search)"/>
+    <text x="36" y="57" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="30" fill="#0f172a">copy</text>
+    <line x1="0" y1="94" x2="720" y2="94" stroke="#cbd5e1"/>
+
+    <rect x="16" y="110" rx="14" ry="14" width="688" height="56" fill="#dbeafe"/>
+    <text x="34" y="146" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="24" fill="#0f172a">Finder   Copy</text>
+    <text x="520" y="146" font-family="SF Mono, Menlo, monospace" font-size="20" fill="#334155">Command+C</text>
+
+    <text x="34" y="210" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="24" fill="#1e293b">Notes   Copy Link</text>
+    <text x="520" y="210" font-family="SF Mono, Menlo, monospace" font-size="20" fill="#475569">Command+Shift+C</text>
+
+    <text x="34" y="262" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="24" fill="#1e293b">macOS   Screenshot</text>
+    <text x="492" y="262" font-family="SF Mono, Menlo, monospace" font-size="20" fill="#475569">Shift+Command+4</text>
+
+    <text x="34" y="314" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="24" fill="#1e293b">Chrome   Close Tab</text>
+    <text x="540" y="314" font-family="SF Mono, Menlo, monospace" font-size="20" fill="#475569">Command+W</text>
+  </g>
+
+  <text x="640" y="650" text-anchor="middle" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="28" fill="#e2e8f0">Step 2: Fuzzy search + arrow key navigation</text>
+</svg>

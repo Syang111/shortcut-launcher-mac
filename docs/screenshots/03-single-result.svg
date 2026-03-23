@@ -1,0 +1,30 @@
+<svg width="1280" height="800" viewBox="0 0 1280 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="panel3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="800" fill="url(#bg3)"/>
+  <circle cx="160" cy="120" r="140" fill="#334155" opacity="0.25"/>
+  <circle cx="1120" cy="700" r="180" fill="#475569" opacity="0.2"/>
+
+  <g transform="translate(280, 240)">
+    <rect x="0" y="0" rx="24" ry="24" width="720" height="260" fill="url(#panel3)" stroke="#cbd5e1"/>
+    <rect x="0" y="0" rx="24" ry="24" width="720" height="94" fill="#f8fafc"/>
+    <text x="36" y="57" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="30" fill="#0f172a">screenshot</text>
+    <line x1="0" y1="94" x2="720" y2="94" stroke="#cbd5e1"/>
+
+    <rect x="16" y="118" rx="16" ry="16" width="688" height="124" fill="#e0f2fe"/>
+    <text x="36" y="170" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="34" fill="#0f172a">macOS   Capture Selected Area</text>
+    <text x="36" y="210" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="20" fill="#334155">hints: screenshot / 截图 / jie tu</text>
+    <text x="472" y="210" font-family="SF Mono, Menlo, monospace" font-size="24" fill="#1e40af">Shift+Command+4</text>
+  </g>
+
+  <text x="640" y="560" text-anchor="middle" font-family="SF Pro Display, -apple-system, Segoe UI, sans-serif" font-size="28" fill="#e2e8f0">Step 3: Single result stays large and readable</text>
+</svg>

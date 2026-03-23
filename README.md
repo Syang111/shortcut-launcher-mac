@@ -1,115 +1,112 @@
-# ShortcutLauncher（macOS 快捷键检索）
+# ShortcutLauncher
 
-一个面向 macOS 的快捷键查询工具：按下热键呼出搜索框，输入关键词（支持模糊匹配），立即查看快捷键列表。
+Spotlight 风格的 macOS 快捷键搜索器。按下热键，输入关键词，立刻看到对应快捷键。
 
-项目地址：
+- 项目主页: https://github.com/Syang111/shortcut-launcher-mac
+- 下载地址: https://github.com/Syang111/shortcut-launcher-mac/releases
 
-- https://github.com/Syang111/shortcut-launcher-mac
-- Releases 下载页：https://github.com/Syang111/shortcut-launcher-mac/releases
+## 一个 20 秒就能理解的故事
 
-## 下载安装（给最终用户）
+你在开会时想截图，突然忘了是 `Shift+Command+4` 还是别的组合。
+按下 `Control+Space`，输入“截图”，马上看到结果，不需要切浏览器查教程，也不打断当前工作流。
 
-1. 打开 Releases 下载页，下载最新 `ShortcutLauncher-macOS.dmg`。
-2. 双击打开 dmg 安装盘。
-3. 将 `ShortcutLauncher.app` 拖到 `Applications`。
-4. 从“应用程序”中打开 `ShortcutLauncher`，菜单栏出现 `⌘` 图标后即可使用。
+这就是 ShortcutLauncher 的目标: 把“想不起来快捷键”的中断成本降到最低。
 
-首次打开如果出现系统安全提示：
+## 1 分钟上手
 
-- 在 Finder 中右键 `ShortcutLauncher.app` -> `打开`。
-- 或到 `系统设置 -> 隐私与安全性` 里允许打开。
+1. 在 Releases 下载最新 `ShortcutLauncher-macOS.dmg`。
+2. 双击打开 dmg。
+3. 把 `ShortcutLauncher.app` 拖到 `Applications`。
+4. 打开应用后，菜单栏会出现 `⌘` 图标。
+5. 按 `Control+Space` 呼出搜索框，输入 `copy` 或 `截图` 试试。
 
-## 如何使用
+如果第一次打开被系统拦截:
+- Finder 里右键应用 -> `打开`
+- 或去 `系统设置 -> 隐私与安全性` 放行
 
-- 默认呼出热键：`Control + Space`
-- 也可点击菜单栏 `⌘` 图标后选择 `Open Search`
-- 搜索框中输入关键词，例如：
-  - `copy`
-  - `cmd c`
-  - `截图`
-- 键盘操作：
-  - `↑ / ↓`：切换结果
-  - `Esc`：关闭搜索框
-  - `← / →`：在输入框内移动光标
+## 运行效果（示意）
 
-## 菜单功能
+![Open panel](docs/screenshots/01-open-panel.svg)
+*按下热键后，先出现单行搜索框。*
 
-点击菜单栏 `⌘` 图标可以看到：
+![Search results](docs/screenshots/02-search-results.svg)
+*输入关键词后，结果列表展开，可直接用 `↑/↓` 切换。*
 
-- `Open Search`：打开/关闭搜索框
-- `Open User Shortcuts`：打开用户快捷键文件
-- `Open Settings File`：打开设置文件
-- `Diagnostics`：查看最近错误与诊断信息
-- `Quit`：退出应用
+![Single result](docs/screenshots/03-single-result.svg)
+*只有一条结果时，行高会放大，快捷键信息完整可读。*
 
-## 自定义配置
+## 日常怎么用
 
-### 1) 自定义呼出热键
+- 呼出: `Control+Space`
+- 关闭: `Esc`
+- 选中上一条/下一条: `↑` / `↓`
+- 光标左右移动: `←` / `→`
+- 也可点菜单栏 `⌘` -> `Open Search`
 
-配置文件路径：
+支持中英文混合搜索、模糊匹配、拼音/别名提示词匹配（通过 `hints`）。
 
+## 你可以自定义什么
+
+### 1) 修改呼出热键
+
+文件:
 - `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json`
 
-示例：
+示例:
 
 ```json
 {"toggleHotkey":"Control+Space"}
 ```
 
-说明：
+说明:
+- 保存后通常会自动生效（不需要重启）
+- 配置无效时会保留上一次可用热键
 
-- 修改后会自动热更新（通常不需要重启应用）
-- 如果配置值无效，应用会保留上一次可用热键
+### 2) 添加你自己的快捷键
 
-### 2) 自定义快捷键数据
-
-用户数据文件路径：
-
+文件:
 - `~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json`
 
-最简可用格式（推荐）：
+推荐最简结构（4 个字段）:
 
 ```json
 [
   {
     "app": "macOS",
     "action": "Capture Selected Area",
-    "shortcut": "Shift+Command+4"
-  },
-  {
-    "app": "Safari",
-    "action": "Close Tab",
-    "shortcut": "Command+W",
-    "hints": ["close tab", "关闭标签页", "guan bi biao qian ye"]
+    "shortcut": "Shift+Command+4",
+    "hints": ["截图", "screen capture", "jie tu"]
   }
 ]
 ```
 
-说明：
+字段说明:
+- 必填: `app`, `action`, `shortcut`
+- 可选: `hints`（建议填，能显著提高命中率）
+- 历史字段 `tokens` 仍兼容读取，但建议统一改为 `hints`
+- 从菜单 `Open User Shortcuts` 打开文件时，会自动规范成简化结构
 
-- 必填字段：`app`、`action`、`shortcut`
-- 可选字段：`hints`（建议填写，可提高搜索命中率）
-- `id` 不需要填写，应用会自动生成稳定 ID
-- 兼容旧字段：历史 `tokens` 仍可读取，建议新配置统一改成 `hints`
-- 从菜单 `Open User Shortcuts` 打开文件时，会自动把旧结构规范为简化结构（仅保留上述字段）
-- 保存有效 JSON 后会自动重载
-- 如果 JSON 无效，应用会继续使用最近一次有效数据
+## 菜单项说明
 
-## 已知说明
+- `Open Search`: 打开/关闭搜索框
+- `Open User Shortcuts`: 打开用户快捷键文件
+- `Open Settings File`: 打开设置文件
+- `Diagnostics`: 查看最近诊断信息
+- `Quit`: 退出应用
 
-- 当前内置数据集比较小，建议结合 `shortcuts.user.json` 扩展常用快捷键。
-- 当前版本是“纯查询型”工具，`Return` 不触发执行动作。
+## 常见问题
 
-## 发布打包（给维护者）
+### 为什么按热键没有反应？
+- 先确认应用已启动（菜单栏有 `⌘` 图标）
+- 检查 `settings.json` 的热键写法是否正确
+- 若热键和其他软件冲突，换一个组合键
 
-仓库内置一键打包脚本，会生成可分发 dmg（拖拽安装）：
+### 可以直接执行命令吗？
+当前版本是“纯查询型”。它负责快速查找快捷键，不执行动作。
 
-```bash
-./scripts/package-dmg.sh
-```
+### 内置数据够不够？
+内置是高频常用集。你可以在 `shortcuts.user.json` 中持续补充自己的软件习惯。
 
-输出文件：
+## 说明
 
-- `dist/ShortcutLauncher-macOS.dmg`
-
-该包默认未做 Developer ID 签名和公证。如果用于公开分发，建议后续补充签名与 notarization 流程。
+当前 README 的配图为示意图。后续可替换为真实运行截图（同文件名即可无缝替换）。
