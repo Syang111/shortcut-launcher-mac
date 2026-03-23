@@ -207,6 +207,18 @@ final class SearchViewPresentationTests: XCTestCase {
         XCTAssertEqual(minimumHeight, 94)
     }
 
+    func test_empty_query_uses_compact_panel_height() {
+        XCTAssertEqual(SearchViewPresentation.compactPanelHeight, 92)
+        XCTAssertEqual(
+            SearchViewPresentation.panelHeight(
+                queryIsEmpty: true,
+                resultCount: 0,
+                hasSelectedVisibleRow: false
+            ),
+            92
+        )
+    }
+
     func test_multiple_results_list_height_accounts_for_one_selected_row() {
         let minimumHeight = SearchViewPresentation.minimumVisibleListHeight(
             resultCount: 3,
@@ -231,7 +243,44 @@ final class SearchViewPresentationTests: XCTestCase {
             hasSelectedVisibleRow: true
         )
 
-        XCTAssertEqual(minimumHeight, 500)
+        XCTAssertEqual(minimumHeight, 384)
+    }
+
+    func test_expanded_panel_height_wraps_header_and_single_result_viewport() {
+        let panelHeight = SearchViewPresentation.panelHeight(
+            queryIsEmpty: false,
+            resultCount: 1,
+            hasSelectedVisibleRow: true
+        )
+
+        XCTAssertEqual(panelHeight, 183)
+    }
+
+    func test_non_empty_query_without_results_uses_empty_results_height_contract() {
+        let panelHeight = SearchViewPresentation.panelHeight(
+            queryIsEmpty: false,
+            resultCount: 0,
+            hasSelectedVisibleRow: false
+        )
+
+        XCTAssertEqual(panelHeight, 221)
+    }
+
+    func test_panel_height_shrinks_when_result_count_drops() {
+        let tallPanelHeight = SearchViewPresentation.panelHeight(
+            queryIsEmpty: false,
+            resultCount: 6,
+            hasSelectedVisibleRow: true
+        )
+        let shortPanelHeight = SearchViewPresentation.panelHeight(
+            queryIsEmpty: false,
+            resultCount: 1,
+            hasSelectedVisibleRow: true
+        )
+
+        XCTAssertGreaterThan(tallPanelHeight, shortPanelHeight)
+        XCTAssertEqual(tallPanelHeight, 473)
+        XCTAssertEqual(shortPanelHeight, 183)
     }
 
     func test_search_field_font_stays_at_least_eight_points_larger_than_action_font() {
@@ -241,9 +290,9 @@ final class SearchViewPresentationTests: XCTestCase {
         )
     }
 
-    func test_panel_size_matches_a3_spotlight_contract() {
+    func test_panel_size_matches_compact_spotlight_contract() {
         XCTAssertEqual(SearchViewPresentation.panelWidth, 720)
-        XCTAssertEqual(SearchViewPresentation.panelHeight, 612)
+        XCTAssertEqual(SearchViewPresentation.maximumVisibleResults, 6)
     }
 }
 
@@ -360,6 +409,20 @@ final class SearchTextFieldCommandTests: XCTestCase {
 
 private final class SearchTextFieldCommandRecorder {
     var commands: [SearchTextFieldCommand] = []
+}
+
+@MainActor
+final class SearchPanelControllerTests: XCTestCase {
+    func test_hide_resets_cached_panel_height_to_compact_shell_even_when_not_visible() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+
+        controller.updatePanelHeightForTesting(473)
+        XCTAssertEqual(controller.panelHeightForTesting, 473)
+
+        controller.hide()
+
+        XCTAssertEqual(controller.panelHeightForTesting, SearchViewPresentation.compactPanelHeight)
+    }
 }
 
 private extension SearchIndex {

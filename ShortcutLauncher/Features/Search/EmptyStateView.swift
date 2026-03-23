@@ -3,13 +3,16 @@ import SwiftUI
 struct EmptyStateView: View {
     let title: String
     let message: String
+    let minHeight: CGFloat
 
     init(
         title: String = "Search shortcuts",
-        message: String = "Type an app, action, alias, or key chord such as cmd c."
+        message: String = "Type an app, action, alias, or key chord such as cmd c.",
+        minHeight: CGFloat = 248
     ) {
         self.title = title
         self.message = message
+        self.minHeight = minHeight
     }
 
     var body: some View {
@@ -28,7 +31,7 @@ struct EmptyStateView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
         }
-        .frame(maxWidth: .infinity, minHeight: 248)
+        .frame(maxWidth: .infinity, minHeight: minHeight)
         .padding(.horizontal, 24)
     }
 }

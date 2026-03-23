@@ -3,85 +3,77 @@ import SwiftUI
 struct SearchView: View {
     @ObservedObject var viewModel: SearchViewModel
     let dismiss: () -> Void
+    let requestPanelHeightUpdate: (CGFloat) -> Void
 
-    init(viewModel: SearchViewModel, dismiss: @escaping () -> Void = {}) {
+    init(
+        viewModel: SearchViewModel,
+        dismiss: @escaping () -> Void = {},
+        requestPanelHeightUpdate: @escaping (CGFloat) -> Void = { _ in }
+    ) {
         self.viewModel = viewModel
         self.dismiss = dismiss
+        self.requestPanelHeightUpdate = requestPanelHeightUpdate
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.secondary)
+            header
 
-                SearchQueryTextField(
-                    text: queryBinding,
-                    placeholder: "Search shortcuts",
-                    fontSize: SearchViewPresentation.searchFieldFontSize,
-                    onCommand: handleQueryCommand
-                )
-                .frame(height: 34)
-            }
-            .padding(.horizontal, SearchViewPresentation.headerHorizontalPadding)
-            .padding(.top, SearchViewPresentation.headerTopPadding)
-            .padding(.bottom, SearchViewPresentation.headerBottomPadding)
+            if !viewModel.query.isEmpty {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.09))
+                    .frame(height: 1)
+                    .padding(.horizontal, SearchViewPresentation.dividerHorizontalInset)
 
-            Rectangle()
-                .fill(Color.primary.opacity(0.09))
-                .frame(height: 1)
-                .padding(.horizontal, SearchViewPresentation.dividerHorizontalInset)
-
-            Group {
-                if viewModel.query.isEmpty {
-                    EmptyStateView()
-                } else if viewModel.results.isEmpty {
-                    EmptyStateView(
-                        title: "No shortcuts found",
-                        message: "Try a broader action, app name, alias, or key chord."
-                    )
-                } else {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(spacing: 2) {
-                                ForEach(viewModel.results) { record in
-                                    SearchResultRowView(
-                                        record: record,
-                                        isSelected: SearchViewPresentation.isSelected(
-                                            recordID: record.id,
-                                            selectedID: viewModel.selectedID
-                                        )
-                                    )
-                                    .id(record.id)
-                                }
-                            }
-                            .padding(.horizontal, SearchViewPresentation.resultsHorizontalPadding)
-                            .padding(.vertical, SearchViewPresentation.listVerticalPadding)
-                        }
-                        .frame(
-                            minHeight: listHeight,
-                            maxHeight: listHeight,
-                            alignment: .top
+                Group {
+                    if viewModel.results.isEmpty {
+                        EmptyStateView(
+                            title: "No shortcuts found",
+                            message: "Try a broader action, app name, alias, or key chord.",
+                            minHeight: SearchViewPresentation.emptyResultsHeight
                         )
-                        .onChange(of: viewModel.selectedID) { selectedID in
-                            guard let selectedID else {
-                                return
+                    } else {
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                LazyVStack(spacing: 2) {
+                                    ForEach(viewModel.results) { record in
+                                        SearchResultRowView(
+                                            record: record,
+                                            isSelected: SearchViewPresentation.isSelected(
+                                                recordID: record.id,
+                                                selectedID: viewModel.selectedID
+                                            )
+                                        )
+                                        .id(record.id)
+                                    }
+                                }
+                                .padding(.horizontal, SearchViewPresentation.resultsHorizontalPadding)
+                                .padding(.vertical, SearchViewPresentation.listVerticalPadding)
                             }
+                            .frame(
+                                minHeight: listHeight,
+                                maxHeight: listHeight,
+                                alignment: .top
+                            )
+                            .onChange(of: viewModel.selectedID) { selectedID in
+                                guard let selectedID else {
+                                    return
+                                }
 
-                            withAnimation(.easeOut(duration: 0.12)) {
-                                proxy.scrollTo(selectedID, anchor: .center)
+                                withAnimation(.easeOut(duration: 0.12)) {
+                                    proxy.scrollTo(selectedID, anchor: .center)
+                                }
                             }
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.bottom, SearchViewPresentation.resultsBottomPadding)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.bottom, SearchViewPresentation.resultsBottomPadding)
         }
         .frame(
             width: SearchViewPresentation.panelWidth,
-            height: SearchViewPresentation.panelHeight,
+            height: panelHeight,
             alignment: .top
         )
         .background(
@@ -118,6 +110,16 @@ struct SearchView: View {
         .shadow(color: Color.black.opacity(0.16), radius: 28, x: 0, y: 18)
         .onMoveCommand(perform: handleMoveCommand)
         .onExitCommand(perform: dismiss)
+        .onAppear(perform: updatePanelHeight)
+        .onChange(of: viewModel.query) { _ in
+            updatePanelHeight()
+        }
+        .onChange(of: viewModel.results.count) { _ in
+            updatePanelHeight()
+        }
+        .onChange(of: viewModel.selectedID) { _ in
+            updatePanelHeight()
+        }
     }
 
     private var queryBinding: Binding<String> {
@@ -135,8 +137,35 @@ struct SearchView: View {
         return viewModel.results.contains(where: { $0.id == selectedID })
     }
 
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.secondary)
+
+            SearchQueryTextField(
+                text: queryBinding,
+                placeholder: "Search shortcuts",
+                fontSize: SearchViewPresentation.searchFieldFontSize,
+                onCommand: handleQueryCommand
+            )
+            .frame(height: SearchViewPresentation.searchFieldHeight)
+        }
+        .padding(.horizontal, SearchViewPresentation.headerHorizontalPadding)
+        .padding(.top, SearchViewPresentation.headerTopPadding)
+        .padding(.bottom, SearchViewPresentation.headerBottomPadding)
+    }
+
     private var listHeight: CGFloat {
         SearchViewPresentation.minimumVisibleListHeight(
+            resultCount: viewModel.results.count,
+            hasSelectedVisibleRow: hasSelectedVisibleRow
+        )
+    }
+
+    private var panelHeight: CGFloat {
+        SearchViewPresentation.panelHeight(
+            queryIsEmpty: viewModel.query.isEmpty,
             resultCount: viewModel.results.count,
             hasSelectedVisibleRow: hasSelectedVisibleRow
         )
@@ -164,5 +193,9 @@ struct SearchView: View {
         case .cancel:
             dismiss()
         }
+    }
+
+    private func updatePanelHeight() {
+        requestPanelHeightUpdate(panelHeight)
     }
 }

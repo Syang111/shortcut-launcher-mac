@@ -7,6 +7,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     private var hostingController: NSHostingController<SearchView>?
     private lazy var panel: NSPanel = makePanel()
     private weak var previousFrontmostApp: NSRunningApplication?
+    private var currentPanelHeight = SearchViewPresentation.compactPanelHeight
 
     init(viewModel: SearchViewModel) {
         self.viewModel = viewModel
@@ -27,6 +28,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     func show() {
         capturePreviousFrontmostApp()
         viewModel.resetForDismiss()
+        currentPanelHeight = SearchViewPresentation.compactPanelHeight
         updatePanelFrame()
         ensureContent()
 
@@ -37,11 +39,13 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     func hide() {
         guard panel.isVisible else {
             viewModel.resetForDismiss()
+            currentPanelHeight = SearchViewPresentation.compactPanelHeight
             return
         }
 
         panel.orderOut(nil)
         viewModel.resetForDismiss()
+        currentPanelHeight = SearchViewPresentation.compactPanelHeight
         restorePreviousFrontmostApp()
     }
 
@@ -70,6 +74,9 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
             viewModel: viewModel,
             dismiss: { [weak self] in
                 self?.handleEscape()
+            },
+            requestPanelHeightUpdate: { [weak self] height in
+                self?.updatePanelHeight(height)
             }
         )
 
@@ -88,7 +95,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
                 x: 0,
                 y: 0,
                 width: SearchViewPresentation.panelWidth,
-                height: SearchViewPresentation.panelHeight
+                height: SearchViewPresentation.compactPanelHeight
             ),
             styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
@@ -122,13 +129,14 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         }
 
         let width = SearchViewPresentation.panelWidth
-        let height = SearchViewPresentation.panelHeight
+        let height = currentPanelHeight
         let visibleFrame = targetScreen.visibleFrame
+        let clampedHeight = min(height, visibleFrame.height - 40)
         let frame = NSRect(
             x: visibleFrame.midX - (width / 2),
-            y: visibleFrame.midY - (height / 2),
+            y: visibleFrame.midY - (clampedHeight / 2),
             width: width,
-            height: height
+            height: clampedHeight
         )
         panel.setFrame(frame, display: false)
     }
@@ -136,5 +144,28 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     private func screenContainingMouseLocation() -> NSScreen? {
         let mouseLocation = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(mouseLocation, $0.frame, false) }
+    }
+
+    private func updatePanelHeight(_ height: CGFloat) {
+        let nextHeight = max(height, SearchViewPresentation.compactPanelHeight)
+        guard abs(nextHeight - currentPanelHeight) > 0.5 else {
+            return
+        }
+
+        currentPanelHeight = nextHeight
+
+        guard panel.isVisible else {
+            return
+        }
+
+        updatePanelFrame()
+    }
+
+    var panelHeightForTesting: CGFloat {
+        currentPanelHeight
+    }
+
+    func updatePanelHeightForTesting(_ height: CGFloat) {
+        updatePanelHeight(height)
     }
 }
