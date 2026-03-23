@@ -24,6 +24,7 @@
 Add tests that explicitly cover the spec-required state transitions:
 - default first-result selection for non-empty queries with results
 - zero-result queries clear selection
+- non-empty query changes that still return results reset selection to the first visible result
 - multi-result queries move down and up across records before clamping
 - one-result queries keep the same selected item when move commands fire
 - multi-result to single-result transitions preserve a valid selected row for the sole visible result
@@ -61,12 +62,15 @@ git commit -m "test: add search panel refinement regressions"
 
 - [ ] **Step 1: Implement the minimal selection-state fix**
 
-Keep `SearchViewModel` responsible for query/result/selection state and explicitly implement:
+Keep `SearchViewModel` responsible for query/result/selection state and explicitly verify or implement:
 - first-result default selection for non-empty result sets
 - zero-result selection clearing
+- non-empty query change reset-to-first behavior
 - bounded movement across multiple results
 - one-result move-command no-op behavior
 - multi-result to single-result transition behavior
+
+If these cases already pass in `SearchViewModel`, do not force production edits there. In that case, keep the tests and move the fix to the UI synchronization/presentation layer only.
 
 - [ ] **Step 2: Implement a required presentation/layout helper**
 
@@ -158,7 +162,14 @@ Launch the built app and verify:
 - opening shows empty query, no results, no selection
 - query `screen` produces multiple results and arrow keys change the highlighted row
 - query `lock screen` produces one result that remains fully visible
-- header/results share one outer surface and rows no longer look like floating cards
+- header/results share one outer surface
+- there is no visible split into separate top/bottom blocks
+- unselected rows no longer look like floating cards
+- selected-row highlight reads as an in-surface highlight rather than a separate card
+- search input text is larger than result action text
+- action stays leading and shortcut stays trailing in the same row
+- app text remains weaker than action text
+- alias/helper text is absent from result rows
 - opening centers the panel on the active screen
 - existing toggle path still opens and hides the panel
 - `Esc` still dismisses the panel
