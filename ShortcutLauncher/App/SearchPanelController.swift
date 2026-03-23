@@ -1,6 +1,11 @@
 import AppKit
 import SwiftUI
 
+private final class SpotlightPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 @MainActor
 final class SearchPanelController: NSObject, NSWindowDelegate {
     private let viewModel: SearchViewModel
@@ -90,14 +95,14 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(
+        let panel = SpotlightPanel(
             contentRect: NSRect(
                 x: 0,
                 y: 0,
                 width: SearchViewPresentation.panelWidth,
                 height: SearchViewPresentation.compactPanelHeight
             ),
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: [.borderless],
             backing: .buffered,
             defer: false
         )
@@ -107,14 +112,10 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
         panel.isMovableByWindowBackground = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.standardWindowButton(.closeButton)?.isHidden = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.hasShadow = false
         panel.delegate = self
 
         return panel
@@ -163,6 +164,10 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
 
     var panelHeightForTesting: CGFloat {
         currentPanelHeight
+    }
+
+    var panelForTesting: NSPanel {
+        panel
     }
 
     func updatePanelHeightForTesting(_ height: CGFloat) {

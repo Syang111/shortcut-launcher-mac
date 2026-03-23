@@ -413,6 +413,41 @@ private final class SearchTextFieldCommandRecorder {
 
 @MainActor
 final class SearchPanelControllerTests: XCTestCase {
+    func test_panel_uses_borderless_key_capable_surface_without_titlebar_chrome() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+        let panel = controller.panelForTesting
+
+        XCTAssertTrue(panel.styleMask.contains(.borderless))
+        XCTAssertFalse(panel.styleMask.contains(.titled))
+        XCTAssertFalse(panel.styleMask.contains(.fullSizeContentView))
+        XCTAssertTrue(panel.canBecomeKey)
+        XCTAssertTrue(panel.canBecomeMain)
+        XCTAssertFalse(panel.hasShadow)
+        XCTAssertEqual(panel.backgroundColor, .clear)
+        XCTAssertFalse(panel.isOpaque)
+    }
+
+    func test_toggle_shows_and_hides_panel() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+
+        XCTAssertTrue(controller.toggle())
+        XCTAssertTrue(controller.panelForTesting.isVisible)
+
+        XCTAssertFalse(controller.toggle())
+        XCTAssertFalse(controller.panelForTesting.isVisible)
+    }
+
+    func test_handle_escape_hides_visible_panel() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+
+        XCTAssertTrue(controller.toggle())
+        XCTAssertTrue(controller.panelForTesting.isVisible)
+
+        controller.handleEscape()
+
+        XCTAssertFalse(controller.panelForTesting.isVisible)
+    }
+
     func test_hide_resets_cached_panel_height_to_compact_shell_even_when_not_visible() {
         let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
 
