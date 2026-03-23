@@ -5,7 +5,7 @@ Native macOS shortcut lookup app.
 ## Current MVP
 
 - Native macOS menu bar utility
-- Toggle the search panel with `Option + Space`
+- Toggle the search panel with `Control + Space` by default
 - Search supports fuzzy keyword matching and shortcut-chord matching
 - Result list is read-only in the current MVP
 - `Return` is intentionally a no-op in the current MVP
@@ -26,14 +26,14 @@ Native macOS shortcut lookup app.
 After launch:
 
 - A menu bar item with the title `⌘` appears in the macOS menu bar
-- You can open the search panel with `Option + Space`
+- You can open the search panel with `Control + Space` (or your configured hotkey)
 - Or click the menu bar item and choose `Open Search`
 
 ## How To Use The App
 
 ### Search Panel
 
-- Open the panel with `Option + Space`
+- Open the panel with `Control + Space` (default)
 - Type a query such as `copy`, `cmd c`, or `⌘c`
 - Use Up and Down to move selection
 - Press `Esc` to dismiss
@@ -42,6 +42,8 @@ After launch:
 ### Menu Bar
 
 - `Open Search`: shows or hides the panel
+- `Open User Shortcuts`: opens `shortcuts.user.json` in Finder/default editor
+- `Open Settings File`: opens `settings.json` in Finder/default editor
 - `Diagnostics`: shows the latest diagnostics messages in an alert
 - `Quit`: exits the app
 
@@ -105,6 +107,24 @@ Behavior:
 - If the selected item still exists, selection is preserved
 - If the file contains invalid JSON, the previous valid index keeps serving results
 
+## App Settings File
+
+App settings live at:
+
+- `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json`
+
+Example:
+
+```json
+{"toggleHotkey":"Control+Space"}
+```
+
+Behavior:
+
+- Missing file falls back to `Control+Space`
+- Valid changes hot-reload without restarting the app
+- Invalid JSON or invalid hotkey keeps the previous working hotkey and records diagnostics
+
 ## Development
 
 - Generate the project with `xcodegen generate`
@@ -120,23 +140,25 @@ Behavior:
 ### GUI Manual Acceptance
 
 1. Launch the app from Xcode and confirm the `⌘` menu bar item appears.
-2. Press `Option + Space` and confirm the floating search panel appears in the center of the current display.
+2. Press `Control + Space` and confirm the floating search panel appears in the center of the current display.
 3. Type `copy` and confirm the `Finder / Copy / ⌘C` result appears.
 4. Clear the query, then type `cmd c` and `⌘c` and confirm the same result is still found.
 5. Use Up and Down arrow keys and confirm selection clamps instead of wrapping.
 6. Press `Esc` and confirm the panel closes immediately.
 7. Open the panel again and confirm it starts from a fresh empty query.
-8. Click the menu bar item and use `Open Search`, `Diagnostics`, and `Quit` once each.
+8. Click the menu bar item and use `Open Search`, `Open User Shortcuts`, `Open Settings File`, `Diagnostics`, and `Quit` once each.
 9. Create the user override file shown above and save it.
 10. Reopen the panel and search `jie tu` or `safari close tab`; confirm the new records now appear.
 11. Keep a query open, edit the JSON with another valid change, save, and confirm query plus selection survive reload when possible.
 12. Break the JSON deliberately, save it, and confirm the old valid results still work.
+13. Edit `settings.json` to `{"toggleHotkey":"Option+Escape"}`, save, and confirm hotkey switches without restart.
+14. Break `settings.json` with invalid JSON or invalid hotkey and confirm the previous working hotkey stays active.
 
 ### Current Gaps In Manual Acceptance
 
 The following spec items still need a real manual pass on your machine:
 
-- repeated `Option + Space` toggle feel and latency
+- repeated `Control + Space` toggle feel and latency
 - click-outside and resign-key dismissal behavior
 - fullscreen-space behavior
 - hotkey conflict behavior on your macOS setup

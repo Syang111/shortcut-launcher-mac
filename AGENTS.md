@@ -2,7 +2,7 @@
 
 ## Mission / MVP
 
-Build and maintain a native macOS shortcut lookup app that opens with `Option + Space`, searches a bundled shortcut catalog plus user overrides, and shows a fast read-only result list. MVP is query-and-read only: no in-app editing, no `Return` action, no foreground-app-aware ranking yet.
+Build and maintain a native macOS shortcut lookup app that opens with `Control + Space` by default, searches a bundled shortcut catalog plus user overrides, and shows a fast read-only result list. MVP is query-and-read only: no in-app editing, no `Return` action, no foreground-app-aware ranking yet.
 
 ## Codebase Map
 
@@ -36,15 +36,18 @@ Build and maintain a native macOS shortcut lookup app that opens with `Option + 
 
 ## Manual Acceptance Entry Points
 
-- Launch app, then verify `Option + Space` toggles the floating panel and `Esc` dismisses it.
+- Launch app, then verify `Control + Space` toggles the floating panel and `Esc` dismisses it.
 - Query flow: non-empty query auto-selects first result; empty query shows no results; arrow keys do nothing with no results.
-- Menu bar fallback: `Open Search`, `Diagnostics`, `Quit`.
+- Menu bar fallback: `Open Search`, `Open User Shortcuts`, `Open Settings File`, `Diagnostics`, `Quit`.
+- Hotkey settings: edit `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json` and confirm valid hotkey changes reload immediately; invalid values preserve the previous working hotkey.
 - User override flow: edit `~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json` and confirm reload keeps last valid data on invalid JSON, reverts to builtin when the file is deleted.
 
 ## Canonical Docs
 
 - `docs/superpowers/specs/2026-03-22-mac-shortcut-launcher-design.md`
 - `docs/superpowers/plans/2026-03-22-mac-shortcut-launcher.md`
+- `docs/superpowers/specs/2026-03-23-hotkey-settings-and-panel-polish-design.md`
+- `docs/superpowers/plans/2026-03-23-hotkey-settings-and-panel-polish.md`
 - `project.yml`
 
 ## Current Caveats
