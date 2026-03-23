@@ -93,14 +93,14 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertThrowsError(try settings.validatedToggleHotkey())
     }
 
-    func test_creating_settings_file_writes_default_json() throws {
+    func test_creating_settings_file_writes_exact_default_json() throws {
         let store = makeStore()
 
         let url = try store.ensureSettingsFileExists()
         let data = try Data(contentsOf: url)
-        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        let rawJSON = String(decoding: data, as: UTF8.self)
 
-        XCTAssertEqual(decoded, .default)
+        XCTAssertEqual(rawJSON, #"{"toggleHotkey":"Control+Space"}"#)
     }
 
     @MainActor
