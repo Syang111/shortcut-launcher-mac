@@ -19,20 +19,27 @@
 - Create or Modify: `ShortcutLauncherTests/SearchViewPresentationTests.swift`
 - Spec: `docs/superpowers/specs/2026-03-23-spotlight-search-panel-refinement-design.md`
 
-- [ ] **Step 1: Write a failing multi-result selection test**
+- [ ] **Step 1: Write failing selection-state regression tests**
 
-Add a test that seeds a query with multiple results, calls `moveSelectionDown()` and `moveSelectionUp()`, and asserts that `selectedID` changes across records before clamping.
+Add tests that explicitly cover the spec-required state transitions:
+- default first-result selection for non-empty queries with results
+- zero-result queries clear selection
+- multi-result queries move down and up across records before clamping
+- one-result queries keep the same selected item when move commands fire
+- multi-result to single-result transitions preserve a valid selected row for the sole visible result
 
-- [ ] **Step 2: Run the targeted test to verify RED**
+- [ ] **Step 2: Run the targeted selection tests to verify RED**
 
 Run: `xcodebuild test -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -destination 'platform=macOS' -only-testing:ShortcutLauncherTests/SearchViewModelTests`
-Expected: at least the new movement test fails because current fixtures or assertions do not prove multi-step movement.
+Expected: at least one new assertion fails because current tests do not yet prove the full required selection behavior set.
 
-- [ ] **Step 3: Write a failing single-result visibility helper test**
+- [ ] **Step 3: Write failing UI-presentation and single-result visibility tests**
 
-Add a test around a deterministic search-presentation/layout helper that asserts the minimum visible list height for one selected result is large enough to contain the selected-row layout.
+Add tests around a deterministic search-presentation/layout helper that assert:
+- selected-row presentation changes when `selectedID` changes
+- the minimum visible list height for one selected result is large enough to contain the selected-row layout without clipping
 
-- [ ] **Step 4: Run the targeted presentation test to verify RED**
+- [ ] **Step 4: Run the targeted presentation tests to verify RED**
 
 Run: `xcodebuild test -project ShortcutLauncher.xcodeproj -scheme ShortcutLauncher -destination 'platform=macOS' -only-testing:ShortcutLauncherTests/SearchViewPresentationTests`
 Expected: fail because the helper does not exist yet.
@@ -52,9 +59,14 @@ git commit -m "test: add search panel refinement regressions"
 - Modify: `ShortcutLauncherTests/SearchViewModelTests.swift`
 - Modify: `ShortcutLauncherTests/SearchViewPresentationTests.swift`
 
-- [ ] **Step 1: Implement the minimal selection fix**
+- [ ] **Step 1: Implement the minimal selection-state fix**
 
-Keep `SearchViewModel` responsible for query/result/selection state and make sure multi-result movement and zero/one-result transitions follow the spec exactly.
+Keep `SearchViewModel` responsible for query/result/selection state and explicitly implement:
+- first-result default selection for non-empty result sets
+- zero-result selection clearing
+- bounded movement across multiple results
+- one-result move-command no-op behavior
+- multi-result to single-result transition behavior
 
 - [ ] **Step 2: Implement a required presentation/layout helper**
 
@@ -98,7 +110,7 @@ git commit -m "fix: stabilize search panel selection behavior"
 
 - [ ] **Step 1: Update `SearchView` to a single shared panel surface**
 
-Implement one outer rounded material container, a larger search header, one divider, and a results region that uses the presentation helper’s list-height rules.
+Implement one outer rounded material container, one divider, and a results region that uses the presentation helper’s list-height rules. Set the search input text size to remain at least 8 points larger than the result action text size.
 
 - [ ] **Step 2: Update `SearchResultRowView` to match the spec**
 
@@ -147,10 +159,15 @@ Launch the built app and verify:
 - query `screen` produces multiple results and arrow keys change the highlighted row
 - query `lock screen` produces one result that remains fully visible
 - header/results share one outer surface and rows no longer look like floating cards
+- opening centers the panel on the active screen
+- existing toggle path still opens and hides the panel
+- `Esc` still dismisses the panel
 
 - [ ] **Step 4: Commit only if verification-required fixes were needed**
 
 ```bash
-git add <verified fix files>
+git add ShortcutLauncher/Features/Search/SearchView.swift ShortcutLauncher/Features/Search/SearchResultRowView.swift ShortcutLauncher/App/SearchPanelController.swift ShortcutLauncher/Features/Search/SearchViewPresentation.swift ShortcutLauncher/Features/Search/SearchViewModel.swift ShortcutLauncherTests/SearchViewModelTests.swift ShortcutLauncherTests/SearchViewPresentationTests.swift
 git commit -m "fix: address search panel verification regressions"
 ```
+
+Skip this step if verification passes without additional code changes.
