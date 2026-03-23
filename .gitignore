@@ -3,3 +3,4 @@ DerivedData/
 build/
 *.xcworkspace
 xcuserdata/
+.worktrees/
