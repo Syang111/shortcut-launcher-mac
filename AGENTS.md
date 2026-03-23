@@ -44,10 +44,8 @@ Build and maintain a native macOS shortcut lookup app that opens with `Control +
 
 ## Canonical Docs
 
-- `docs/superpowers/specs/2026-03-22-mac-shortcut-launcher-design.md`
-- `docs/superpowers/plans/2026-03-22-mac-shortcut-launcher.md`
-- `docs/superpowers/specs/2026-03-23-hotkey-settings-and-panel-polish-design.md`
-- `docs/superpowers/plans/2026-03-23-hotkey-settings-and-panel-polish.md`
+- `docs/superpowers/specs/`
+- `docs/superpowers/plans/`
 - `project.yml`
 
 ## Current Caveats
