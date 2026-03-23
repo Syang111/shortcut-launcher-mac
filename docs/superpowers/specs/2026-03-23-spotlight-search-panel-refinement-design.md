@@ -5,7 +5,7 @@ Status: Draft for spec review
 
 ## Summary
 
-Refine the existing search panel so it more closely matches the approved Spotlight-like direction while preserving the app's shortcut-first read-only workflow. This design covers two kinds of changes only:
+Refine the existing search panel so it uses a single translucent search surface with restrained result rows while preserving the app's shortcut-first read-only workflow. This design covers two kinds of changes only:
 
 - Visual refinement toward the approved `A3` direction: a Spotlight-like floating surface with more restrained information hierarchy.
 - Functional fixes for keyboard selection and single-result display so the UI behaves correctly under manual and automated acceptance.
@@ -54,9 +54,9 @@ When there is exactly one selected result, part of the row is not fully visible.
 - container sizing does not crop the selected row
 - selected-state auxiliary text does not push content outside the visible container
 
-## Approved Product Direction
+## Product Direction
 
-The approved direction for this refinement is:
+This spec is self-contained and fully defines the approved direction for this refinement:
 
 - one shared outer translucent panel surface
 - restrained result rows inside that shared surface
@@ -74,7 +74,7 @@ The panel should keep the current two-part logical structure but visually presen
 
 1. Search header
    - integrated magnifying-glass icon
-   - prominent search input text sized clearly larger than row text
+   - search input text that is at least 8 points larger than result action text
    - one low-contrast separator between header and results
 
 2. Results region
@@ -112,7 +112,7 @@ Design rules:
 - Unselected rows must not have their own opaque fill, elevated shadow, or bordered-card treatment.
 - Selected row should read as a highlighted lane within the same surface, not as a separate elevated card.
 - Shortcut display must remain visible at the right edge of the row without truncating before the action text.
-- App name should stay visible but use a lighter visual treatment than the action text.
+- App name should stay visible but use a smaller size or lighter contrast than the action text.
 - Alias/helper text should not be shown in result rows during this refinement pass.
 
 ### Single-Result Layout Rule
@@ -135,6 +135,12 @@ Ownership:
 ## Interaction Requirements
 
 ### Keyboard Selection
+
+When the panel is shown:
+
+- query is empty
+- visible results are empty until the user types
+- no row is selected
 
 For a non-empty query with results:
 
@@ -185,7 +191,7 @@ Boundaries:
 
 For this spec, "preserve current dismiss/show semantics" means all of the following remain true after the refinement:
 
-- showing the panel still resets query/results/selection according to current app behavior
+- showing the panel resets to an empty query, empty visible results, and no selection
 - pressing `Esc` still dismisses the panel
 - toggling through the global hotkey or fallback menu still shows and hides the same panel controller
 - panel resizing must not break centering on the active screen
@@ -206,11 +212,14 @@ Use queries that return multiple results, such as terms for screenshots or tab m
 - there is no visible split into separate white/gray blocks
 - unselected rows appear flat within the shared list surface rather than as separate floating cards
 - selected row is highlighted more strongly than surrounding rows without introducing a second card layer
-- search input text is visibly larger than result-row text
-- action text remains the strongest text element, shortcut remains visible at the trailing edge, and app text is lighter than action
+- search input text is rendered larger than result-row action text
+- action text remains on the leading edge and shortcut remains visible on the trailing edge of the same row
+- app text remains visible under or beside the action text with a weaker visual treatment than the action text
+- no alias/helper text is shown inside result rows
 - pressing `down` repeatedly advances through rows until the last row
 - pressing `up` repeatedly advances back to the first row
 - when a query returns one result, that row is fully visible with no clipping
+- opening the panel shows an empty query, no results, and no selection before typing
 - opening the panel still centers it on the active screen
 - showing and dismissing the panel still work through both the existing toggle path and `Esc`
 
