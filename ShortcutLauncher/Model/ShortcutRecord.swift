@@ -4,6 +4,8 @@ struct ShortcutRecordDTO: Codable {
     let bundleID: String?
     let action: String
     let shortcut: String
+    let hints: [String]?
+    // Legacy compatibility for existing user files.
     let tokens: [String]?
     let category: String?
 }

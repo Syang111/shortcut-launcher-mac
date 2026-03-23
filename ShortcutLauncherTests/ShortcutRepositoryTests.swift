@@ -73,6 +73,15 @@ final class ShortcutRepositoryTests: XCTestCase {
         XCTAssertTrue(containsInvalidRecordDiagnostic)
     }
 
+    func test_user_hints_field_is_loaded_as_search_tokens() async throws {
+        let (repository, _) = await makeRepository(builtin: "[]", user: hintsUserJSON)
+
+        let records = try await repository.load()
+
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records[0].tokens ?? [], ["close tab", "关闭标签页"])
+    }
+
     @MainActor
     private func makeRepository(builtin: String, user: String?) -> (ShortcutRepository, InMemoryShortcutResourceLoader) {
         let loader = InMemoryShortcutResourceLoader(builtin: builtin, user: user)
@@ -199,6 +208,17 @@ private let noIDBuiltinJSON = """
     "bundleID": "com.apple.finder",
     "action": "Copy",
     "shortcut": "Command+C"
+  }
+]
+"""
+
+private let hintsUserJSON = """
+[
+  {
+    "app": "Safari",
+    "action": "Close Tab",
+    "shortcut": "Command+W",
+    "hints": ["close tab", "关闭标签页"]
   }
 ]
 """

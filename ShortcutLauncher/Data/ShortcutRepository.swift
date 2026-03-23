@@ -192,7 +192,12 @@ actor ShortcutRepository {
             shortcut: shortcut
         )
         let bundleID = try normalizeOptional(dto.bundleID, field: "bundleID")
-        let tokens = try normalizeOptionalArray(dto.tokens, field: "tokens")
+        let tokens: [String]?
+        if let hints = dto.hints {
+            tokens = try normalizeOptionalArray(hints, field: "hints")
+        } else {
+            tokens = try normalizeOptionalArray(dto.tokens, field: "tokens")
+        }
         let category = try normalizeOptional(dto.category, field: "category")
 
         _ = try ShortcutKeyChord.parse(shortcut)

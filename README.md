@@ -75,7 +75,7 @@
     "app": "Safari",
     "action": "Close Tab",
     "shortcut": "Command+W",
-    "tokens": ["close tab", "关闭标签页", "guan bi biao qian ye"]
+    "hints": ["close tab", "关闭标签页", "guan bi biao qian ye"]
   }
 ]
 ```
@@ -83,8 +83,9 @@
 说明：
 
 - 必填字段：`app`、`action`、`shortcut`
-- 可选字段：`tokens`（建议填写，可提高搜索命中率）
+- 可选字段：`hints`（建议填写，可提高搜索命中率）
 - `id` 不需要填写，应用会自动生成稳定 ID
+- 兼容旧字段：历史 `tokens` 仍可读取，建议新配置统一改成 `hints`
 - 保存有效 JSON 后会自动重载
 - 如果 JSON 无效，应用会继续使用最近一次有效数据
 
