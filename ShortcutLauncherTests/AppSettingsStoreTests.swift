@@ -42,16 +42,29 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertEqual(settings.toggleHotkey, "Control+Space")
     }
 
+    func test_load_reads_existing_non_default_settings() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"Option+Escape"}"#, to: url)
+
+        let settings = try store.load()
+
+        XCTAssertEqual(settings, AppSettings(toggleHotkey: "Option+Escape"))
+    }
+
     func test_invalid_json_throws_invalid_json_error() throws {
         let store = makeStore()
         let url = store.settingsURL()
         try write("not-json", to: url)
 
         XCTAssertThrowsError(try store.load()) { error in
-            XCTAssertEqual(
-                error as? AppSettingsStoreError,
-                .invalidJSON(url.path)
-            )
+            guard case .invalidJSON(let message) = error as? AppSettingsStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+
+            XCTAssertTrue(message.contains(url.path))
+            XCTAssertTrue(message.contains("invalid JSON"))
+            XCTAssertNotEqual(message, url.path)
         }
     }
 
@@ -74,10 +87,13 @@ final class AppSettingsStoreTests: XCTestCase {
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
 
         XCTAssertThrowsError(try store.load()) { error in
-            XCTAssertEqual(
-                error as? AppSettingsStoreError,
-                .readFailed(url.path)
-            )
+            guard case .readFailed(let message) = error as? AppSettingsStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+
+            XCTAssertTrue(message.contains(url.path))
+            XCTAssertTrue(message.contains("failed to read settings"))
+            XCTAssertNotEqual(message, url.path)
         }
     }
 
@@ -101,6 +117,19 @@ final class AppSettingsStoreTests: XCTestCase {
         let rawJSON = String(decoding: data, as: UTF8.self)
 
         XCTAssertEqual(rawJSON, #"{"toggleHotkey":"Control+Space"}"#)
+    }
+
+    func test_ensure_settings_file_exists_does_not_overwrite_existing_settings() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"Option+Escape"}"#, to: url)
+
+        let ensuredURL = try store.ensureSettingsFileExists()
+        let data = try Data(contentsOf: url)
+        let rawJSON = String(decoding: data, as: UTF8.self)
+
+        XCTAssertEqual(ensuredURL, url)
+        XCTAssertEqual(rawJSON, #"{"toggleHotkey":"Option+Escape"}"#)
     }
 
     @MainActor

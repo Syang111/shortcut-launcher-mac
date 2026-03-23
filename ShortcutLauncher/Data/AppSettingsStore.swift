@@ -35,14 +35,18 @@ struct AppSettingsStore {
         do {
             data = try Data(contentsOf: url)
         } catch {
-            throw AppSettingsStoreError.readFailed(url.path)
+            throw AppSettingsStoreError.readFailed(
+                "failed to read settings at \(url.path): \(error.localizedDescription)"
+            )
         }
 
         let settings: AppSettings
         do {
             settings = try JSONDecoder().decode(AppSettings.self, from: data)
         } catch {
-            throw AppSettingsStoreError.invalidJSON(url.path)
+            throw AppSettingsStoreError.invalidJSON(
+                "invalid JSON in \(url.path): \(error.localizedDescription)"
+            )
         }
 
         do {
