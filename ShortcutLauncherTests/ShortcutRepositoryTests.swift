@@ -53,6 +53,26 @@ final class ShortcutRepositoryTests: XCTestCase {
         XCTAssertTrue(containsInvalidRecordDiagnostic)
     }
 
+    func test_user_record_without_id_generates_stable_id() async throws {
+        let (repository, _) = await makeRepository(builtin: "[]", user: noIDUserJSON)
+
+        let records = try await repository.load()
+
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records[0].id, "user.safari.close-tab.command-w")
+        XCTAssertEqual(records[0].source, .user)
+    }
+
+    func test_builtin_record_without_id_is_invalid_and_skipped() async throws {
+        let (repository, _) = await makeRepository(builtin: noIDBuiltinJSON, user: nil)
+
+        let records = try await repository.load()
+        let containsInvalidRecordDiagnostic = await repository.diagnosticsContain("field 'id' must be a non-empty string")
+
+        XCTAssertEqual(records.count, 0)
+        XCTAssertTrue(containsInvalidRecordDiagnostic)
+    }
+
     @MainActor
     private func makeRepository(builtin: String, user: String?) -> (ShortcutRepository, InMemoryShortcutResourceLoader) {
         let loader = InMemoryShortcutResourceLoader(builtin: builtin, user: user)
@@ -156,6 +176,29 @@ private let mixedValidityUserJSON = """
     "bundleID": "com.apple.finder",
     "action": "Paste",
     "shortcut": "Command+V"
+  }
+]
+"""
+
+private let noIDUserJSON = """
+[
+  {
+    "app": "Safari",
+    "bundleID": "com.apple.Safari",
+    "action": "Close Tab",
+    "shortcut": "Command+W",
+    "tokens": ["close tab"]
+  }
+]
+"""
+
+private let noIDBuiltinJSON = """
+[
+  {
+    "app": "Finder",
+    "bundleID": "com.apple.finder",
+    "action": "Copy",
+    "shortcut": "Command+C"
   }
 ]
 """

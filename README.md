@@ -62,23 +62,29 @@
 
 - `~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json`
 
-示例：
+最简可用格式（推荐）：
 
 ```json
 [
   {
-    "id": "macos.screenshot.area",
     "app": "macOS",
-    "bundleID": null,
     "action": "Capture Selected Area",
-    "shortcut": "Shift+Command+4",
-    "tokens": ["screenshot", "screen capture", "截图", "jie tu"]
+    "shortcut": "Shift+Command+4"
+  },
+  {
+    "app": "Safari",
+    "action": "Close Tab",
+    "shortcut": "Command+W",
+    "tokens": ["close tab", "关闭标签页", "guan bi biao qian ye"]
   }
 ]
 ```
 
 说明：
 
+- 必填字段：`app`、`action`、`shortcut`
+- 可选字段：`tokens`（建议填写，可提高搜索命中率）
+- `id` 不需要填写，应用会自动生成稳定 ID
 - 保存有效 JSON 后会自动重载
 - 如果 JSON 无效，应用会继续使用最近一次有效数据
 

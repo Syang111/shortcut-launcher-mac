@@ -1,5 +1,5 @@
 struct ShortcutRecordDTO: Codable {
-    let id: String
+    let id: String?
     let app: String
     let bundleID: String?
     let action: String

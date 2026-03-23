@@ -157,7 +157,7 @@ actor ShortcutRepository {
         var positionByID: [String: Int] = [:]
 
         for (index, record) in records.enumerated() {
-            let trimmedID = record.id.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedID = (record.id ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
             if !trimmedID.isEmpty, let existingIndex = positionByID[trimmedID] {
                 orderedRecords[existingIndex] = IndexedRecordDTO(index: index, dto: record)
@@ -181,10 +181,16 @@ actor ShortcutRepository {
     }
 
     private func validate(_ dto: ShortcutRecordDTO, source: ShortcutSource) throws -> ShortcutRecord {
-        let id = try requireNonEmpty(dto.id, field: "id")
         let app = try requireNonEmpty(dto.app, field: "app")
         let action = try requireNonEmpty(dto.action, field: "action")
         let shortcut = try requireNonEmpty(dto.shortcut, field: "shortcut")
+        let id = try resolveID(
+            dto.id,
+            source: source,
+            app: app,
+            action: action,
+            shortcut: shortcut
+        )
         let bundleID = try normalizeOptional(dto.bundleID, field: "bundleID")
         let tokens = try normalizeOptionalArray(dto.tokens, field: "tokens")
         let category = try normalizeOptional(dto.category, field: "category")
@@ -209,6 +215,51 @@ actor ShortcutRepository {
             throw RepositoryError.invalidRecord("field '\(field)' must be a non-empty string")
         }
         return trimmed
+    }
+
+    private func resolveID(
+        _ rawID: String?,
+        source: ShortcutSource,
+        app: String,
+        action: String,
+        shortcut: String
+    ) throws -> String {
+        let trimmedID = (rawID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if !trimmedID.isEmpty {
+            return trimmedID
+        }
+
+        if source == .builtin {
+            throw RepositoryError.invalidRecord("field 'id' must be a non-empty string")
+        }
+
+        return makeGeneratedUserID(app: app, action: action, shortcut: shortcut)
+    }
+
+    private func makeGeneratedUserID(app: String, action: String, shortcut: String) -> String {
+        let appPart = makeIDComponent(app, fallback: "app")
+        let actionPart = makeIDComponent(action, fallback: "action")
+        let shortcutPart = makeIDComponent(shortcut, fallback: "shortcut")
+        return "user.\(appPart).\(actionPart).\(shortcutPart)"
+    }
+
+    private func makeIDComponent(_ raw: String, fallback: String) -> String {
+        let normalized = QueryNormalizer.normalize(raw)
+        guard !normalized.isEmpty else {
+            return fallback
+        }
+
+        let joined = normalized
+            .split(separator: " ")
+            .map(String.init)
+            .joined(separator: "-")
+
+        if joined.isEmpty {
+            return fallback
+        }
+
+        return String(joined.prefix(48))
     }
 
     private func normalizeOptional(_ value: String?, field: String) throws -> String? {
