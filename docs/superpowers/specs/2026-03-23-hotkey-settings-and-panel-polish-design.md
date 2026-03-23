@@ -78,7 +78,8 @@ Default behavior:
 
 - if no settings file exists, use `Control+Space`
 - if the settings file is invalid or the configured hotkey cannot be registered, keep the last valid registered hotkey
-- if there is no previous valid hotkey, fall back to `Control+Space`
+- if there is no previous valid hotkey, attempt to register `Control+Space`
+- if `Control+Space` also cannot be registered, leave the app without a global hotkey for that session, keep the menu-bar fallback usable, and record diagnostics that include the attempted hotkey string
 
 Runtime reload behavior:
 
@@ -102,6 +103,7 @@ The fix should preserve:
 - current collapsed-then-expanded Spotlight behavior
 - current search, selection, and dismiss semantics
 - current dragged-position preservation behavior within the visible session
+- a single continuous rounded outer surface in both compact and expanded states, with no detached gray corner chips visible outside the intended rounded silhouette
 
 ## Architecture
 
@@ -125,6 +127,7 @@ The hotkey subsystem should support:
 - initial registration from loaded settings
 - replacement of the currently registered hotkey when settings change
 - diagnostic messages that include the attempted hotkey string when registration fails
+- replacement logic that does not discard the current working hotkey until the next valid registration target has been determined
 
 ### File Watching
 
@@ -142,7 +145,7 @@ These paths should fail independently so a bad settings file does not block shor
 - invalid JSON in `settings.json` should not crash the app
 - an invalid `toggleHotkey` string should not unregister the current working hotkey
 - hotkey registration failure should surface through `Diagnostics`
-- opening either file from the menu bar should create missing directories/files before handing off to Finder or the default editor
+- opening either file from the menu bar should create missing directories/files before opening the JSON file in the user's default editor
 
 ## Acceptance Criteria
 
@@ -151,19 +154,26 @@ These paths should fail independently so a bad settings file does not block shor
 - tests cover the canonical settings file path and default file contents
 - tests cover parsing and validating `toggleHotkey`
 - tests cover fallback to `Control+Space` when settings are missing
+- tests cover the no-working-hotkey startup path where both the configured hotkey and fallback `Control+Space` fail registration
 - tests cover keeping the last valid hotkey when settings become invalid
+- tests cover registration-failure diagnostics including the attempted hotkey string
+- tests cover settings reload and shortcut-data reload as independent failure domains
 - tests cover menu-bar actions for opening the user shortcut file and settings file
-- tests cover the panel-edge polish regression boundary where practical
+- tests cover that the old default `Option+Space` is no longer the configured fallback default
+- tests cover the panel-edge polish regression boundary through deterministic panel or presentation assertions rather than subjective screenshots
 
 ### Manual
 
 - the menu bar shows `Open User Shortcuts` and `Open Settings File`
-- clicking either menu item opens the corresponding file, creating it first if necessary
+- clicking either menu item opens the corresponding JSON file in the default editor, creating it first if necessary
 - with no settings file present, `Control+Space` opens the panel
+- with no settings file present, `Option+Space` no longer acts as the default toggle hotkey
 - after editing `settings.json` to a valid new chord, the new chord works without restarting the app
 - if the user writes an invalid hotkey string, the previously working hotkey still works
+- if the configured hotkey and fallback `Control+Space` are both unavailable, the menu bar remains usable and diagnostics records the attempted hotkey strings
+- breaking `settings.json` does not stop shortcut data reloads, and breaking `shortcuts.user.json` does not stop a valid hotkey update from taking effect
 - diagnostics records invalid settings or hotkey registration failures
-- the panel no longer shows the visible gray corner artifacts around the outer surface
+- in both the compact empty-query state and the expanded results state, the rounded panel outline no longer shows detached gray corner blocks outside the intended rounded silhouette
 
 ## Implementation Boundaries
 
