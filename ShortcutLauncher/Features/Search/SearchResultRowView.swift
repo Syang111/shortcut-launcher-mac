@@ -13,27 +13,30 @@ struct SearchResultRowView: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(displayShortcut)
-                    .font(
-                        .system(
-                            size: SearchViewPresentation.shortcutFontSize,
-                            weight: .semibold,
-                            design: .rounded
+                if !isSelected {
+                    Text(Self.displayShortcut(for: record))
+                        .font(
+                            .system(
+                                size: SearchViewPresentation.shortcutFontSize,
+                                weight: .semibold,
+                                design: .rounded
+                            )
                         )
-                    )
-                    .foregroundStyle(
-                        isSelected
-                            ? Color.accentColor.opacity(0.96)
-                            : Color.secondary.opacity(0.82)
-                    )
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(Color.secondary.opacity(0.82))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
 
-            Text(record.app)
-                .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
-                .foregroundStyle(Color.secondary.opacity(isSelected ? 0.88 : 0.72))
-                .lineLimit(1)
+            if isSelected {
+                selectedMetadataText
+                    .lineLimit(1)
+            } else {
+                Text(record.app)
+                    .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
+                    .foregroundStyle(Color.secondary.opacity(0.72))
+                    .lineLimit(1)
+            }
         }
         .frame(
             maxWidth: .infinity,
@@ -66,7 +69,29 @@ struct SearchResultRowView: View {
         )
     }
 
-    private var displayShortcut: String {
+    private var selectedMetadataText: Text {
+        Text(record.app)
+            .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
+            .foregroundStyle(Color.secondary.opacity(0.88)) +
+        Text("  ")
+            .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
+            .foregroundStyle(Color.secondary.opacity(0.74)) +
+        Text(Self.displayShortcut(for: record))
+            .font(
+                .system(
+                    size: SearchViewPresentation.shortcutFontSize,
+                    weight: .semibold,
+                    design: .rounded
+                )
+            )
+            .foregroundStyle(Color.accentColor.opacity(0.96))
+    }
+
+    static func selectedMetadataLine(for record: ShortcutRecord) -> String {
+        "\(record.app)  \(displayShortcut(for: record))"
+    }
+
+    static func displayShortcut(for record: ShortcutRecord) -> String {
         (try? ShortcutKeyChord.parse(record.shortcut).displayString) ?? record.shortcut
     }
 }

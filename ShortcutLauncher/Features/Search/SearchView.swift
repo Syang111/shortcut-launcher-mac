@@ -100,11 +100,9 @@ struct SearchView: View {
                 )
             }
         )
+        .clipShape(panelShape)
         .overlay(
-            RoundedRectangle(
-                cornerRadius: SearchViewPresentation.panelCornerRadius,
-                style: .continuous
-            )
+            panelShape
                 .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.16), radius: 28, x: 0, y: 18)
@@ -154,6 +152,13 @@ struct SearchView: View {
         .padding(.horizontal, SearchViewPresentation.headerHorizontalPadding)
         .padding(.top, SearchViewPresentation.headerTopPadding)
         .padding(.bottom, SearchViewPresentation.headerBottomPadding)
+    }
+
+    private var panelShape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: SearchViewPresentation.panelCornerRadius,
+            style: .continuous
+        )
     }
 
     private var listHeight: CGFloat {

@@ -296,6 +296,17 @@ final class SearchViewPresentationTests: XCTestCase {
     }
 }
 
+final class SearchResultRowViewTests: XCTestCase {
+    func test_selected_metadata_line_includes_app_and_display_shortcut() {
+        let record = SearchFixtures.records().first { $0.id == "macos.screenshot.area" }!
+
+        XCTAssertEqual(
+            SearchResultRowView.selectedMetadataLine(for: record),
+            "macOS  ⇧⌘4"
+        )
+    }
+}
+
 @MainActor
 final class SearchTextFieldCommandTests: XCTestCase {
     func test_supported_selectors_map_to_search_commands() {
