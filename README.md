@@ -4,10 +4,10 @@
 
 ## 下载安装（给最终用户）
 
-1. 下载发布包 `ShortcutLauncher-macOS.zip`。
-2. 解压后得到 `ShortcutLauncher.app`。
-3. 将 `ShortcutLauncher.app` 拖到“应用程序”文件夹。
-4. 打开应用，菜单栏出现 `⌘` 图标后即可使用。
+1. 下载发布包 `ShortcutLauncher-macOS.dmg`。
+2. 双击打开 dmg 安装盘。
+3. 将 `ShortcutLauncher.app` 拖到 `Applications`。
+4. 从“应用程序”中打开 `ShortcutLauncher`，菜单栏出现 `⌘` 图标后即可使用。
 
 首次打开如果出现系统安全提示：
 
@@ -89,14 +89,14 @@
 
 ## 发布打包（给维护者）
 
-仓库内置一键打包脚本，会生成可分发 zip：
+仓库内置一键打包脚本，会生成可分发 dmg（拖拽安装）：
 
 ```bash
-./scripts/package-app.sh
+./scripts/package-dmg.sh
 ```
 
 输出文件：
 
-- `dist/ShortcutLauncher-macOS.zip`
+- `dist/ShortcutLauncher-macOS.dmg`
 
 该包默认未做 Developer ID 签名和公证。如果用于公开分发，建议后续补充签名与 notarization 流程。
