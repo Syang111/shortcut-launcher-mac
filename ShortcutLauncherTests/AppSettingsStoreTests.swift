@@ -42,6 +42,45 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertEqual(settings.toggleHotkey, "Control+Space")
     }
 
+    func test_invalid_json_throws_invalid_json_error() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write("not-json", to: url)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual(
+                error as? AppSettingsStoreError,
+                .invalidJSON(url.path)
+            )
+        }
+    }
+
+    func test_invalid_toggle_hotkey_throws_invalid_toggle_hotkey_error() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"Control++Space"}"#, to: url)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual(
+                error as? AppSettingsStoreError,
+                .invalidToggleHotkey("Control++Space")
+            )
+        }
+    }
+
+    func test_read_error_throws_read_failed_error() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual(
+                error as? AppSettingsStoreError,
+                .readFailed(url.path)
+            )
+        }
+    }
+
     func test_toggle_hotkey_validation_accepts_control_space() throws {
         let settings = AppSettings(toggleHotkey: "Control+Space")
 
@@ -58,9 +97,10 @@ final class AppSettingsStoreTests: XCTestCase {
         let store = makeStore()
 
         let url = try store.ensureSettingsFileExists()
-        let raw = try String(contentsOf: url, encoding: .utf8)
+        let data = try Data(contentsOf: url)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
 
-        XCTAssertEqual(raw, #"{"toggleHotkey":"Control+Space"}"#)
+        XCTAssertEqual(decoded, .default)
     }
 
     @MainActor
@@ -71,11 +111,10 @@ final class AppSettingsStoreTests: XCTestCase {
             fileManager: fileManager,
             bundleIdentifier: bundleIdentifier
         )
-        let store = makeStore()
 
-        let url = await repository.userOverrideURL()
-        try store.ensureFileExists(at: url, defaultContents: Data("[]".utf8))
-        let raw = try String(contentsOf: url, encoding: .utf8)
+        let url = try await repository.ensureUserOverrideFileExists()
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [Any]
 
         XCTAssertEqual(
             url.path,
@@ -84,7 +123,7 @@ final class AppSettingsStoreTests: XCTestCase {
                 .appendingPathComponent("shortcuts.user.json", isDirectory: false)
                 .path
         )
-        XCTAssertEqual(raw, "[]")
+        XCTAssertEqual(json?.count, 0)
     }
 
     private func makeStore() -> AppSettingsStore {
@@ -92,6 +131,11 @@ final class AppSettingsStoreTests: XCTestCase {
             fileManager: fileManager,
             bundleIdentifier: bundleIdentifier
         )
+    }
+
+    private func write(_ raw: String, to url: URL) throws {
+        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(raw.utf8).write(to: url)
     }
 }
 

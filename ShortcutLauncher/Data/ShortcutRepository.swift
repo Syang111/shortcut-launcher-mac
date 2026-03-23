@@ -44,6 +44,18 @@ actor ShortcutRepository {
         Self.makeUserOverrideURL(fileManager: fileManager, bundleIdentifier: bundleIdentifier)
     }
 
+    func ensureUserOverrideFileExists() throws -> URL {
+        let url = userOverrideURL()
+        let directoryURL = url.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+
+        if !fileManager.fileExists(atPath: url.path) {
+            try Data("[]".utf8).write(to: url, options: .atomic)
+        }
+
+        return url
+    }
+
     func load() async throws -> [ShortcutRecord] {
         let records = try await loadMergedRecords(keepLastValidOnInvalidUserJSON: false)
         lastSuccessfulRecords = records

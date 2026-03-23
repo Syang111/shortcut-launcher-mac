@@ -1,5 +1,11 @@
 import Foundation
 
+enum AppSettingsStoreError: Error, Equatable {
+    case invalidJSON(String)
+    case invalidToggleHotkey(String)
+    case readFailed(String)
+}
+
 struct AppSettingsStore {
     private let fileManager: FileManager
     private let bundleIdentifier: String
@@ -25,32 +31,43 @@ struct AppSettingsStore {
             return .default
         }
 
+        let data: Data
         do {
-            let data = try Data(contentsOf: url)
-            let settings = try JSONDecoder().decode(AppSettings.self, from: data)
-            _ = try settings.validatedToggleHotkey()
-            return settings
+            data = try Data(contentsOf: url)
         } catch {
-            return .default
+            throw AppSettingsStoreError.readFailed(url.path)
         }
+
+        let settings: AppSettings
+        do {
+            settings = try JSONDecoder().decode(AppSettings.self, from: data)
+        } catch {
+            throw AppSettingsStoreError.invalidJSON(url.path)
+        }
+
+        do {
+            _ = try settings.validatedToggleHotkey()
+        } catch let error as AppSettingsValidationError {
+            switch error {
+            case .invalidToggleHotkey(let value):
+                throw AppSettingsStoreError.invalidToggleHotkey(value)
+            }
+        }
+
+        return settings
     }
 
     func ensureSettingsFileExists() throws -> URL {
         let data = try JSONEncoder().encode(AppSettings.default)
         let url = settingsURL()
-        try ensureFileExists(at: url, defaultContents: data)
-        return url
-    }
-
-    func ensureFileExists(at url: URL, defaultContents: Data) throws {
         let directoryURL = url.deletingLastPathComponent()
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
-        guard !fileManager.fileExists(atPath: url.path) else {
-            return
+        if !fileManager.fileExists(atPath: url.path) {
+            try data.write(to: url, options: .atomic)
         }
 
-        try defaultContents.write(to: url, options: .atomic)
+        return url
     }
 
     private static func makeSettingsURL(fileManager: FileManager, bundleIdentifier: String) -> URL {

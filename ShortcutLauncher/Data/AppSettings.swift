@@ -1,5 +1,9 @@
 import Foundation
 
+enum AppSettingsValidationError: Error, Equatable {
+    case invalidToggleHotkey(String)
+}
+
 struct AppSettings: Codable, Equatable {
     static let fallbackToggleHotkey = "Control+Space"
     static let `default` = AppSettings(toggleHotkey: fallbackToggleHotkey)
@@ -10,7 +14,7 @@ struct AppSettings: Codable, Equatable {
         do {
             return try ShortcutKeyChord.parse(toggleHotkey)
         } catch {
-            throw RepositoryError.invalidRecord("field 'toggleHotkey' must be a valid key chord")
+            throw AppSettingsValidationError.invalidToggleHotkey(toggleHotkey)
         }
     }
 }
