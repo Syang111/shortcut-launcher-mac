@@ -13,6 +13,8 @@ final class AppEnvironment: ObservableObject {
     private let hotkeyManager: HotkeyManager
     private let userOverrideWatcher: FileWatching
     private let settingsWatcher: FileWatching
+    private let fileManager: FileManager
+    private let urlOpener: @MainActor (URL) -> Bool
     private let alertPresenter: @MainActor (String, String) -> Void
 
     init(
@@ -25,6 +27,8 @@ final class AppEnvironment: ObservableObject {
         hotkeyManager: HotkeyManager? = nil,
         userOverrideWatcher: FileWatching = UserOverrideWatcher(),
         settingsWatcher: FileWatching = UserOverrideWatcher(),
+        fileManager: FileManager = .default,
+        urlOpener: @escaping @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) },
         alertPresenter: @escaping @MainActor (String, String) -> Void = AppEnvironment.presentSystemAlert
     ) {
         let resolvedDiagnosticsStore = diagnosticsStore ?? DiagnosticsStore()
@@ -49,6 +53,8 @@ final class AppEnvironment: ObservableObject {
         self.hotkeyManager = hotkeyManager ?? HotkeyManager(diagnosticsStore: resolvedDiagnosticsStore)
         self.userOverrideWatcher = userOverrideWatcher
         self.settingsWatcher = settingsWatcher
+        self.fileManager = fileManager
+        self.urlOpener = urlOpener
         self.alertPresenter = alertPresenter
     }
 
@@ -56,6 +62,12 @@ final class AppEnvironment: ObservableObject {
         menuBarController.makeStatusItem(
             open: { [weak self] in
                 _ = self?.searchPanelController.toggle()
+            },
+            openUserShortcuts: { [weak self] in
+                self?.openUserShortcutsFileFromMenu()
+            },
+            openSettingsFile: { [weak self] in
+                self?.openSettingsFileFromMenu()
             },
             diagnostics: { [weak self] in
                 self?.presentDiagnosticsAlert()
@@ -189,6 +201,62 @@ final class AppEnvironment: ObservableObject {
         alertPresenter(title, message)
     }
 
+    private func openSettingsFileFromMenu() {
+        do {
+            let settingsURL = try ensureFileExists(
+                at: appSettingsStore.settingsURL(),
+                defaultContents: try JSONEncoder().encode(AppSettings.default)
+            )
+            guard urlOpener(settingsURL) else {
+                throw AppEnvironmentError.openFailed(settingsURL.path)
+            }
+        } catch {
+            diagnosticsStore.record(
+                DiagnosticEntry(level: .error, message: "failed to open settings file: \(error.localizedDescription)")
+            )
+            presentAlert(
+                title: "Open Settings File Failed",
+                message: error.localizedDescription
+            )
+        }
+    }
+
+    private func openUserShortcutsFileFromMenu() {
+        Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+
+            do {
+                let userOverrideURL = await self.reloadCoordinator.userOverrideURL()
+                let ensuredURL = try self.ensureFileExists(
+                    at: userOverrideURL,
+                    defaultContents: Data("[]".utf8)
+                )
+                guard self.urlOpener(ensuredURL) else {
+                    throw AppEnvironmentError.openFailed(ensuredURL.path)
+                }
+            } catch {
+                self.diagnosticsStore.record(
+                    DiagnosticEntry(level: .error, message: "failed to open user shortcuts file: \(error.localizedDescription)")
+                )
+                self.presentAlert(
+                    title: "Open User Shortcuts Failed",
+                    message: error.localizedDescription
+                )
+            }
+        }
+    }
+
+    private func ensureFileExists(at url: URL, defaultContents: Data) throws -> URL {
+        let directoryURL = url.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        if !fileManager.fileExists(atPath: url.path) {
+            try defaultContents.write(to: url, options: .atomic)
+        }
+        return url
+    }
+
     private static func presentSystemAlert(title: String, message: String) {
         NSApp.activate(ignoringOtherApps: true)
 
@@ -198,5 +266,16 @@ final class AppEnvironment: ObservableObject {
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.runModal()
+    }
+}
+
+private enum AppEnvironmentError: LocalizedError {
+    case openFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .openFailed(let path):
+            return "failed to open \(path)"
+        }
     }
 }
