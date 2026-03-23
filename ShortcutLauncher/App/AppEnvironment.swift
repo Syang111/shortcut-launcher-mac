@@ -3,20 +3,59 @@ import Combine
 
 @MainActor
 final class AppEnvironment: ObservableObject {
-    let diagnosticsStore = DiagnosticsStore()
-    let searchViewModel = SearchViewModel(index: SearchIndex(documents: []))
+    let diagnosticsStore: DiagnosticsStore
+    let searchViewModel: SearchViewModel
 
-    private lazy var repository = ShortcutRepository(diagnosticsStore: diagnosticsStore)
-    private lazy var reloadCoordinator = ReloadCoordinator(repository: repository, viewModel: searchViewModel)
-    private lazy var menuBarController = MenuBarController()
-    private lazy var searchPanelController = SearchPanelController(viewModel: searchViewModel)
-    private lazy var hotkeyManager = HotkeyManager(diagnosticsStore: diagnosticsStore)
-    private let userOverrideWatcher = UserOverrideWatcher()
+    private let appSettingsStore: AppSettingsProviding
+    private let reloadCoordinator: SearchIndexReloadCoordinating
+    private let menuBarController: MenuBarController
+    private let searchPanelController: SearchPanelControlling
+    private let hotkeyManager: HotkeyManager
+    private let userOverrideWatcher: FileWatching
+    private let settingsWatcher: FileWatching
+    private let alertPresenter: @MainActor (String, String) -> Void
+
+    init(
+        diagnosticsStore: DiagnosticsStore? = nil,
+        searchViewModel: SearchViewModel? = nil,
+        appSettingsStore: AppSettingsProviding? = nil,
+        reloadCoordinator: SearchIndexReloadCoordinating? = nil,
+        menuBarController: MenuBarController? = nil,
+        searchPanelController: SearchPanelControlling? = nil,
+        hotkeyManager: HotkeyManager? = nil,
+        userOverrideWatcher: FileWatching = UserOverrideWatcher(),
+        settingsWatcher: FileWatching = UserOverrideWatcher(),
+        alertPresenter: @escaping @MainActor (String, String) -> Void = AppEnvironment.presentSystemAlert
+    ) {
+        let resolvedDiagnosticsStore = diagnosticsStore ?? DiagnosticsStore()
+        let resolvedSearchViewModel = searchViewModel ?? SearchViewModel(index: SearchIndex(documents: []))
+
+        self.diagnosticsStore = resolvedDiagnosticsStore
+        self.searchViewModel = resolvedSearchViewModel
+
+        let resolvedSearchPanelController = searchPanelController ?? SearchPanelController(viewModel: resolvedSearchViewModel)
+        let resolvedReloadCoordinator: SearchIndexReloadCoordinating
+        if let reloadCoordinator {
+            resolvedReloadCoordinator = reloadCoordinator
+        } else {
+            let repository = ShortcutRepository(diagnosticsStore: resolvedDiagnosticsStore)
+            resolvedReloadCoordinator = ReloadCoordinator(repository: repository, viewModel: resolvedSearchViewModel)
+        }
+
+        self.appSettingsStore = appSettingsStore ?? AppSettingsStore()
+        self.reloadCoordinator = resolvedReloadCoordinator
+        self.menuBarController = menuBarController ?? MenuBarController()
+        self.searchPanelController = resolvedSearchPanelController
+        self.hotkeyManager = hotkeyManager ?? HotkeyManager(diagnosticsStore: resolvedDiagnosticsStore)
+        self.userOverrideWatcher = userOverrideWatcher
+        self.settingsWatcher = settingsWatcher
+        self.alertPresenter = alertPresenter
+    }
 
     func start() {
         menuBarController.makeStatusItem(
             open: { [weak self] in
-                self?.searchPanelController.toggle()
+                _ = self?.searchPanelController.toggle()
             },
             diagnostics: { [weak self] in
                 self?.presentDiagnosticsAlert()
@@ -24,26 +63,91 @@ final class AppEnvironment: ObservableObject {
         )
 
         do {
-            try hotkeyManager.registerToggle { [weak self] in
-                self?.searchPanelController.toggle() ?? false
-            }
-        } catch let error as HotkeyManager.Error {
-            diagnosticsStore.record(
-                DiagnosticEntry(level: .error, message: error.diagnosticMessage)
-            )
-            presentAlert(
-                title: "Hotkey Unavailable",
-                message: error.diagnosticMessage
-            )
+            try configureInitialHotkeyForTesting()
         } catch {
             diagnosticsStore.record(
                 DiagnosticEntry(level: .error, message: error.localizedDescription)
             )
+            presentAlert(title: "Hotkey Unavailable", message: error.localizedDescription)
+        }
+
+        settingsWatcher.start(url: appSettingsStore.settingsURL()) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    return
+                }
+
+                do {
+                    try self.reloadHotkeyFromSettingsForTesting()
+                } catch {
+                    self.diagnosticsStore.record(
+                        DiagnosticEntry(level: .error, message: error.localizedDescription)
+                    )
+                    self.presentAlert(title: "Hotkey Unavailable", message: error.localizedDescription)
+                }
+            }
         }
 
         Task {
             await loadInitialIndex()
         }
+    }
+
+    func configureInitialHotkeyForTesting() throws {
+        try applySettingsHotkey(loadFailureLabel: "failed to load settings", shouldFallbackOnLoadFailure: true)
+    }
+
+    func reloadHotkeyFromSettingsForTesting() throws {
+        try applySettingsHotkey(loadFailureLabel: "failed to reload settings", shouldFallbackOnLoadFailure: false)
+    }
+
+    func reloadUserOverridesForTesting() async {
+        await reloadUserOverrides()
+    }
+
+    private func applySettingsHotkey(
+        loadFailureLabel: String,
+        shouldFallbackOnLoadFailure: Bool
+    ) throws {
+        let preferredHotkey: String
+
+        do {
+            preferredHotkey = try appSettingsStore.load().toggleHotkey
+        } catch {
+            diagnosticsStore.record(
+                DiagnosticEntry(level: .error, message: "\(loadFailureLabel): \(error.localizedDescription)")
+            )
+
+            guard shouldFallbackOnLoadFailure else {
+                return
+            }
+
+            try registerHotkey(preferredHotkey: AppSettings.fallbackToggleHotkey)
+            return
+        }
+
+        try registerHotkey(preferredHotkey: preferredHotkey)
+    }
+
+    private func registerHotkey(preferredHotkey: String) throws {
+        let outcome = try hotkeyManager.registerToggle(
+            preferredHotkey: preferredHotkey,
+            fallbackHotkey: AppSettings.fallbackToggleHotkey
+        ) { [weak self] in
+            self?.searchPanelController.toggle() ?? false
+        }
+
+        guard outcome.activeHotkey == nil else {
+            return
+        }
+
+        let attemptedHotkeys = outcome.attemptedHotkeys.joined(separator: ", ")
+        presentAlert(
+            title: "Hotkey Unavailable",
+            message: attemptedHotkeys.isEmpty
+                ? "No global hotkey is active."
+                : "No global hotkey is active. Attempts: \(attemptedHotkeys)"
+        )
     }
 
     private func loadInitialIndex() async {
@@ -82,6 +186,10 @@ final class AppEnvironment: ObservableObject {
     }
 
     private func presentAlert(title: String, message: String) {
+        alertPresenter(title, message)
+    }
+
+    private static func presentSystemAlert(title: String, message: String) {
         NSApp.activate(ignoringOtherApps: true)
 
         let alert = NSAlert()

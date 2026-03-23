@@ -1,13 +1,19 @@
 import AppKit
 import SwiftUI
 
+@MainActor
+protocol SearchPanelControlling: AnyObject {
+    @discardableResult
+    func toggle() -> Bool
+}
+
 private final class SpotlightPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 }
 
 @MainActor
-final class SearchPanelController: NSObject, NSWindowDelegate {
+final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelControlling {
     private let viewModel: SearchViewModel
     private var hostingController: NSHostingController<SearchView>?
     private lazy var panel: NSPanel = makePanel()

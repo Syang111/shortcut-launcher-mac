@@ -1,12 +1,24 @@
 import Foundation
 
-enum AppSettingsStoreError: Error, Equatable {
+protocol AppSettingsProviding {
+    func settingsURL() -> URL
+    func load() throws -> AppSettings
+}
+
+enum AppSettingsStoreError: Error, Equatable, LocalizedError {
     case invalidJSON(String)
     case invalidToggleHotkey(String)
     case readFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidJSON(let message), .invalidToggleHotkey(let message), .readFailed(let message):
+            return message
+        }
+    }
 }
 
-struct AppSettingsStore {
+struct AppSettingsStore: AppSettingsProviding {
     private let fileManager: FileManager
     private let bundleIdentifier: String
 

@@ -1,89 +1,281 @@
 import Carbon
 import Foundation
 
+struct GlobalHotkeyRegistrationToken {
+    let id: UUID
+    private let unregisterClosure: () -> Void
+
+    init(id: UUID = UUID(), unregister: @escaping () -> Void) {
+        self.id = id
+        self.unregisterClosure = unregister
+    }
+
+    func unregister() {
+        unregisterClosure()
+    }
+}
+
+protocol GlobalHotkeyRegistering {
+    func installHandler(_ handler: @escaping () -> Void) throws
+    func register(
+        hotkeyString: String,
+        keyCode: UInt32,
+        modifiers: UInt32
+    ) throws -> GlobalHotkeyRegistrationToken
+}
+
+enum HotkeyRegistrarError: Error, Equatable, LocalizedError {
+    case eventHandlerInstallationFailed(OSStatus)
+    case registrationFailed(OSStatus, String)
+
+    var errorDescription: String? {
+        diagnosticMessage
+    }
+
+    var diagnosticMessage: String {
+        switch self {
+        case .eventHandlerInstallationFailed(let status):
+            return "failed to install hotkey event handler (\(status))"
+        case .registrationFailed(let status, let hotkeyString):
+            return "failed to register hotkey '\(hotkeyString)' (\(status))"
+        }
+    }
+}
+
+struct HotkeyRegistrationOutcome: Equatable {
+    let activeHotkey: String?
+    let attemptedHotkeys: [String]
+}
+
 @MainActor
 final class HotkeyManager {
-    enum Error: LocalizedError {
-        case eventHandlerInstallationFailed(OSStatus)
-        case registrationFailed(OSStatus)
+    enum Error: LocalizedError, Equatable {
+        case unsupportedHotkey(String)
+        case registrarFailure(String)
 
         var errorDescription: String? {
-            diagnosticMessage
-        }
-
-        var diagnosticMessage: String {
             switch self {
-            case .eventHandlerInstallationFailed(let status):
-                return "failed to install hotkey event handler (\(status))"
-            case .registrationFailed(let status):
-                return "failed to register Option+Space hotkey (\(status))"
+            case .unsupportedHotkey(let hotkeyString):
+                return "unsupported hotkey '\(hotkeyString)'"
+            case .registrarFailure(let message):
+                return message
             }
         }
     }
 
     private let diagnosticsStore: DiagnosticsStore
-    private var hotKeyRef: EventHotKeyRef?
-    private var eventHandlerRef: EventHandlerRef?
+    private let registrar: GlobalHotkeyRegistering
+    private var registrationToken: GlobalHotkeyRegistrationToken?
+    private var eventHandlerInstalled = false
     private var toggleHandler: (() -> Bool)?
+    private(set) var activeHotkeyStringForTesting: String?
 
-    init(diagnosticsStore: DiagnosticsStore) {
+    init(
+        diagnosticsStore: DiagnosticsStore,
+        registrar: GlobalHotkeyRegistering = CarbonGlobalHotkeyRegistrar()
+    ) {
         self.diagnosticsStore = diagnosticsStore
+        self.registrar = registrar
     }
 
-    func registerToggle(handler: @escaping () -> Bool) throws {
+    func registerToggle(
+        preferredHotkey: String,
+        fallbackHotkey: String = AppSettings.fallbackToggleHotkey,
+        handler: @escaping () -> Bool
+    ) throws -> HotkeyRegistrationOutcome {
         toggleHandler = handler
+        try installEventHandlerIfNeeded()
 
-        if eventHandlerRef == nil {
-            var eventType = EventTypeSpec(
-                eventClass: OSType(kEventClassKeyboard),
-                eventKind: UInt32(kEventHotKeyPressed)
+        let normalizedPreferredHotkey = normalize(hotkey: preferredHotkey)
+        let normalizedFallbackHotkey = normalize(hotkey: fallbackHotkey)
+
+        if activeHotkeyStringForTesting == normalizedPreferredHotkey {
+            return HotkeyRegistrationOutcome(
+                activeHotkey: normalizedPreferredHotkey,
+                attemptedHotkeys: []
             )
-            let installStatus = InstallEventHandler(
-                GetEventDispatcherTarget(),
-                { _, _, userData in
-                    guard let userData else {
-                        return noErr
-                    }
+        }
 
-                    let manager = Unmanaged<HotkeyManager>.fromOpaque(userData).takeUnretainedValue()
-                    manager.handleHotkeyPressed()
-                    return noErr
-                },
-                1,
-                &eventType,
-                Unmanaged.passUnretained(self).toOpaque(),
-                &eventHandlerRef
+        if let currentHotkey = activeHotkeyStringForTesting {
+            return HotkeyRegistrationOutcome(
+                activeHotkey: try replaceActiveHotkey(
+                    currentHotkey: currentHotkey,
+                    preferredHotkey: normalizedPreferredHotkey
+                ),
+                attemptedHotkeys: normalizedPreferredHotkey == currentHotkey ? [] : [normalizedPreferredHotkey]
             )
+        }
 
-            guard installStatus == noErr else {
-                throw Error.eventHandlerInstallationFailed(installStatus)
+        return try registerWithoutExistingHotkey(
+            preferredHotkey: normalizedPreferredHotkey,
+            fallbackHotkey: normalizedFallbackHotkey
+        )
+    }
+
+    private func installEventHandlerIfNeeded() throws {
+        guard !eventHandlerInstalled else {
+            return
+        }
+
+        do {
+            try registrar.installHandler { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.handleHotkeyPressed()
+                }
             }
+            eventHandlerInstalled = true
+        } catch let error as HotkeyRegistrarError {
+            throw Error.registrarFailure(error.diagnosticMessage)
+        } catch {
+            throw Error.registrarFailure(error.localizedDescription)
+        }
+    }
+
+    private func replaceActiveHotkey(
+        currentHotkey: String,
+        preferredHotkey: String
+    ) throws -> String {
+        guard currentHotkey != preferredHotkey else {
+            return currentHotkey
         }
 
-        if let hotKeyRef {
-            UnregisterEventHotKey(hotKeyRef)
-            self.hotKeyRef = nil
+        guard let descriptor = descriptor(for: preferredHotkey) else {
+            recordDiagnostic(
+                level: .error,
+                message: "failed to validate replacement hotkey '\(preferredHotkey)'"
+            )
+            return currentHotkey
         }
 
-        var hotKeyRef: EventHotKeyRef?
-        let hotKeyID = EventHotKeyID(signature: fourCharCode(from: "SHLT"), id: 1)
-        let registerStatus = RegisterEventHotKey(
-            UInt32(kVK_Space),
-            UInt32(optionKey),
-            hotKeyID,
-            GetEventDispatcherTarget(),
-            0,
-            &hotKeyRef
+        do {
+            let replacementToken = try registrar.register(
+                hotkeyString: preferredHotkey,
+                keyCode: descriptor.keyCode,
+                modifiers: descriptor.modifiers
+            )
+            registrationToken?.unregister()
+            registrationToken = replacementToken
+            activeHotkeyStringForTesting = preferredHotkey
+            diagnosticsStore.record(
+                DiagnosticEntry(level: .info, message: "hotkey registered as \(preferredHotkey)")
+            )
+            return preferredHotkey
+        } catch {
+            recordDiagnostic(
+                level: .error,
+                message: diagnosticMessage(for: error, hotkeyString: preferredHotkey)
+            )
+            return currentHotkey
+        }
+    }
+
+    private func registerWithoutExistingHotkey(
+        preferredHotkey: String,
+        fallbackHotkey: String
+    ) throws -> HotkeyRegistrationOutcome {
+        var attemptedHotkeys: [String] = []
+
+        if let activeHotkey = try attemptFreshRegistration(
+            hotkeyString: preferredHotkey,
+            attemptedHotkeys: &attemptedHotkeys
+        ) {
+            return HotkeyRegistrationOutcome(activeHotkey: activeHotkey, attemptedHotkeys: attemptedHotkeys)
+        }
+
+        guard preferredHotkey != fallbackHotkey else {
+            return HotkeyRegistrationOutcome(activeHotkey: nil, attemptedHotkeys: attemptedHotkeys)
+        }
+
+        let fallbackActiveHotkey = try attemptFreshRegistration(
+            hotkeyString: fallbackHotkey,
+            attemptedHotkeys: &attemptedHotkeys
         )
+        return HotkeyRegistrationOutcome(
+            activeHotkey: fallbackActiveHotkey,
+            attemptedHotkeys: attemptedHotkeys
+        )
+    }
 
-        guard registerStatus == noErr, let hotKeyRef else {
-            throw Error.registrationFailed(registerStatus)
+    private func attemptFreshRegistration(
+        hotkeyString: String,
+        attemptedHotkeys: inout [String]
+    ) throws -> String? {
+        attemptedHotkeys.append(hotkeyString)
+
+        guard let descriptor = descriptor(for: hotkeyString) else {
+            recordDiagnostic(
+                level: .error,
+                message: "failed to validate hotkey '\(hotkeyString)'"
+            )
+            return nil
         }
 
-        self.hotKeyRef = hotKeyRef
-        diagnosticsStore.record(
-            DiagnosticEntry(level: .info, message: "hotkey registered; not triggered yet in this session")
-        )
+        do {
+            let token = try registrar.register(
+                hotkeyString: hotkeyString,
+                keyCode: descriptor.keyCode,
+                modifiers: descriptor.modifiers
+            )
+            registrationToken = token
+            activeHotkeyStringForTesting = hotkeyString
+            diagnosticsStore.record(
+                DiagnosticEntry(level: .info, message: "hotkey registered as \(hotkeyString)")
+            )
+            return hotkeyString
+        } catch {
+            recordDiagnostic(
+                level: .error,
+                message: diagnosticMessage(for: error, hotkeyString: hotkeyString)
+            )
+            return nil
+        }
+    }
+
+    private func descriptor(for hotkeyString: String) -> HotkeyDescriptor? {
+        guard let chord = try? ShortcutKeyChord.parse(hotkeyString),
+              let keyCode = keyCode(for: chord.key) else {
+            return nil
+        }
+
+        let modifiers = chord.modifiers.reduce(UInt32(0)) { partialResult, modifier in
+            partialResult | modifierFlag(for: modifier)
+        }
+
+        return HotkeyDescriptor(keyCode: keyCode, modifiers: modifiers)
+    }
+
+    private func keyCode(for key: String) -> UInt32? {
+        keyCodeByKey[key]
+    }
+
+    private func modifierFlag(for modifier: Modifier) -> UInt32 {
+        switch modifier {
+        case .control:
+            return UInt32(controlKey)
+        case .option:
+            return UInt32(optionKey)
+        case .shift:
+            return UInt32(shiftKey)
+        case .command:
+            return UInt32(cmdKey)
+        }
+    }
+
+    private func diagnosticMessage(for error: Swift.Error, hotkeyString: String) -> String {
+        switch error {
+        case let registrarError as HotkeyRegistrarError:
+            return registrarError.diagnosticMessage
+        default:
+            return "failed to register hotkey '\(hotkeyString)': \(error.localizedDescription)"
+        }
+    }
+
+    private func normalize(hotkey: String) -> String {
+        hotkey.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func recordDiagnostic(level: DiagnosticLevel, message: String) {
+        diagnosticsStore.record(DiagnosticEntry(level: level, message: message))
     }
 
     private func handleHotkeyPressed() {
@@ -101,7 +293,79 @@ final class HotkeyManager {
     }
 
     deinit {
-        if let hotKeyRef {
+        registrationToken?.unregister()
+    }
+}
+
+private struct HotkeyDescriptor {
+    let keyCode: UInt32
+    let modifiers: UInt32
+}
+
+private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
+    private var eventHandlerRef: EventHandlerRef?
+    private var hotkeyHandler: (() -> Void)?
+    private var nextHotkeyID: UInt32 = 1
+
+    func installHandler(_ handler: @escaping () -> Void) throws {
+        hotkeyHandler = handler
+
+        guard eventHandlerRef == nil else {
+            return
+        }
+
+        var eventType = EventTypeSpec(
+            eventClass: OSType(kEventClassKeyboard),
+            eventKind: UInt32(kEventHotKeyPressed)
+        )
+
+        let installStatus = InstallEventHandler(
+            GetEventDispatcherTarget(),
+            { _, _, userData in
+                guard let userData else {
+                    return noErr
+                }
+
+                let registrar = Unmanaged<CarbonGlobalHotkeyRegistrar>
+                    .fromOpaque(userData)
+                    .takeUnretainedValue()
+                registrar.hotkeyHandler?()
+                return noErr
+            },
+            1,
+            &eventType,
+            Unmanaged.passUnretained(self).toOpaque(),
+            &eventHandlerRef
+        )
+
+        guard installStatus == noErr else {
+            throw HotkeyRegistrarError.eventHandlerInstallationFailed(installStatus)
+        }
+    }
+
+    func register(
+        hotkeyString: String,
+        keyCode: UInt32,
+        modifiers: UInt32
+    ) throws -> GlobalHotkeyRegistrationToken {
+        var hotKeyRef: EventHotKeyRef?
+        let hotKeyID = EventHotKeyID(signature: fourCharCode(from: "SHLT"), id: nextHotkeyID)
+        nextHotkeyID += 1
+
+        let registerStatus = RegisterEventHotKey(
+            keyCode,
+            modifiers,
+            hotKeyID,
+            GetEventDispatcherTarget(),
+            0,
+            &hotKeyRef
+        )
+
+        guard registerStatus == noErr, let hotKeyRef else {
+            throw HotkeyRegistrarError.registrationFailed(registerStatus, hotkeyString)
+        }
+
+        return GlobalHotkeyRegistrationToken {
             UnregisterEventHotKey(hotKeyRef)
         }
     }
@@ -110,3 +374,83 @@ final class HotkeyManager {
 private func fourCharCode(from string: String) -> OSType {
     string.utf8.reduce(0) { ($0 << 8) + OSType($1) }
 }
+
+private let keyCodeByKey: [String: UInt32] = [
+    "A": UInt32(kVK_ANSI_A),
+    "B": UInt32(kVK_ANSI_B),
+    "C": UInt32(kVK_ANSI_C),
+    "D": UInt32(kVK_ANSI_D),
+    "E": UInt32(kVK_ANSI_E),
+    "F": UInt32(kVK_ANSI_F),
+    "G": UInt32(kVK_ANSI_G),
+    "H": UInt32(kVK_ANSI_H),
+    "I": UInt32(kVK_ANSI_I),
+    "J": UInt32(kVK_ANSI_J),
+    "K": UInt32(kVK_ANSI_K),
+    "L": UInt32(kVK_ANSI_L),
+    "M": UInt32(kVK_ANSI_M),
+    "N": UInt32(kVK_ANSI_N),
+    "O": UInt32(kVK_ANSI_O),
+    "P": UInt32(kVK_ANSI_P),
+    "Q": UInt32(kVK_ANSI_Q),
+    "R": UInt32(kVK_ANSI_R),
+    "S": UInt32(kVK_ANSI_S),
+    "T": UInt32(kVK_ANSI_T),
+    "U": UInt32(kVK_ANSI_U),
+    "V": UInt32(kVK_ANSI_V),
+    "W": UInt32(kVK_ANSI_W),
+    "X": UInt32(kVK_ANSI_X),
+    "Y": UInt32(kVK_ANSI_Y),
+    "Z": UInt32(kVK_ANSI_Z),
+    "0": UInt32(kVK_ANSI_0),
+    "1": UInt32(kVK_ANSI_1),
+    "2": UInt32(kVK_ANSI_2),
+    "3": UInt32(kVK_ANSI_3),
+    "4": UInt32(kVK_ANSI_4),
+    "5": UInt32(kVK_ANSI_5),
+    "6": UInt32(kVK_ANSI_6),
+    "7": UInt32(kVK_ANSI_7),
+    "8": UInt32(kVK_ANSI_8),
+    "9": UInt32(kVK_ANSI_9),
+    "-": UInt32(kVK_ANSI_Minus),
+    "=": UInt32(kVK_ANSI_Equal),
+    "[": UInt32(kVK_ANSI_LeftBracket),
+    "]": UInt32(kVK_ANSI_RightBracket),
+    ";": UInt32(kVK_ANSI_Semicolon),
+    "'": UInt32(kVK_ANSI_Quote),
+    ",": UInt32(kVK_ANSI_Comma),
+    ".": UInt32(kVK_ANSI_Period),
+    "/": UInt32(kVK_ANSI_Slash),
+    "\\": UInt32(kVK_ANSI_Backslash),
+    "`": UInt32(kVK_ANSI_Grave),
+    "Space": UInt32(kVK_Space),
+    "⇥": UInt32(kVK_Tab),
+    "↩": UInt32(kVK_Return),
+    "⎋": UInt32(kVK_Escape),
+    "⌫": UInt32(kVK_Delete),
+    "⌦": UInt32(kVK_ForwardDelete),
+    "←": UInt32(kVK_LeftArrow),
+    "→": UInt32(kVK_RightArrow),
+    "↑": UInt32(kVK_UpArrow),
+    "↓": UInt32(kVK_DownArrow),
+    "F1": UInt32(kVK_F1),
+    "F2": UInt32(kVK_F2),
+    "F3": UInt32(kVK_F3),
+    "F4": UInt32(kVK_F4),
+    "F5": UInt32(kVK_F5),
+    "F6": UInt32(kVK_F6),
+    "F7": UInt32(kVK_F7),
+    "F8": UInt32(kVK_F8),
+    "F9": UInt32(kVK_F9),
+    "F10": UInt32(kVK_F10),
+    "F11": UInt32(kVK_F11),
+    "F12": UInt32(kVK_F12),
+    "F13": UInt32(kVK_F13),
+    "F14": UInt32(kVK_F14),
+    "F15": UInt32(kVK_F15),
+    "F16": UInt32(kVK_F16),
+    "F17": UInt32(kVK_F17),
+    "F18": UInt32(kVK_F18),
+    "F19": UInt32(kVK_F19),
+    "F20": UInt32(kVK_F20)
+]

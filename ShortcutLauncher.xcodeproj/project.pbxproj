@@ -16,6 +16,7 @@
 		27EB97B2A66BFCF0C1AD438F /* DiagnosticEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC19691116372C00FF0EE3BB /* DiagnosticEntry.swift */; };
 		28B794CCB51947DEA626F9E4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14BBBB92B6B2135107F145B4 /* AppDelegate.swift */; };
 		28E70818BCA817E514091D33 /* AppSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6143351E717F4BE4E1F62D06 /* AppSettingsStoreTests.swift */; };
+		31A8ECD3DC6E8EFAF2301318 /* HotkeyManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E4BD0D6E91DDFDA586BE25 /* HotkeyManagerTests.swift */; };
 		3291D2B2121236196BFA19F1 /* shortcuts.builtin.json in Resources */ = {isa = PBXBuildFile; fileRef = F98EC603018668B1312976FA /* shortcuts.builtin.json */; };
 		3F623EFBFE0896448F7BA7E6 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD386449994C420271C081B1 /* AppSettings.swift */; };
 		4022E04A1988D45642BAF41E /* ShortcutSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */; };
@@ -57,6 +58,7 @@
 
 /* Begin PBXFileReference section */
 		042007469E9A58385A599268 /* ShortcutRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRepository.swift; sourceTree = "<group>"; };
+		07E4BD0D6E91DDFDA586BE25 /* HotkeyManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManagerTests.swift; sourceTree = "<group>"; };
 		14BBBB92B6B2135107F145B4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		1C8A0ABBE6C64BC7A03A20DC /* UserOverrideWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserOverrideWatcher.swift; sourceTree = "<group>"; };
 		1D50CCCCBF9848AE71FDB251 /* RepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepositoryError.swift; sourceTree = "<group>"; };
@@ -198,6 +200,7 @@
 			isa = PBXGroup;
 			children = (
 				6143351E717F4BE4E1F62D06 /* AppSettingsStoreTests.swift */,
+				07E4BD0D6E91DDFDA586BE25 /* HotkeyManagerTests.swift */,
 				59C9D00AFC06C019E6B2CA67 /* QueryNormalizerTests.swift */,
 				E2526735835D538A397743B2 /* SearchIndexTests.swift */,
 				DF72A76415BA488BE979A604 /* SearchScorerTests.swift */,
@@ -349,6 +352,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				28E70818BCA817E514091D33 /* AppSettingsStoreTests.swift in Sources */,
+				31A8ECD3DC6E8EFAF2301318 /* HotkeyManagerTests.swift in Sources */,
 				F5D5F3C2D0B8C596AECFC577 /* QueryNormalizerTests.swift in Sources */,
 				1BBFFCD92462F3AA8E7B27C8 /* SearchIndexTests.swift in Sources */,
 				F668B7A0618CA13F870BD77C /* SearchScorerTests.swift in Sources */,

@@ -1,7 +1,18 @@
 import Dispatch
 import Foundation
 
-actor ReloadCoordinator {
+protocol SearchIndexReloadCoordinating {
+    func userOverrideURL() async -> URL
+    func loadInitialIndex() async throws
+    func reloadKeepingLastValid() async throws
+}
+
+protocol FileWatching: AnyObject {
+    func start(url: URL, onChange: @escaping @Sendable () -> Void)
+    func stop()
+}
+
+actor ReloadCoordinator: SearchIndexReloadCoordinating {
     private let repository: ShortcutRepository
     @MainActor private let viewModel: SearchViewModel
 
@@ -37,7 +48,7 @@ actor ReloadCoordinator {
     }
 }
 
-final class UserOverrideWatcher {
+final class UserOverrideWatcher: FileWatching {
     private var directoryFileDescriptor: CInt = -1
     private var source: DispatchSourceFileSystemObject?
     private var pendingReloadTask: Task<Void, Never>?
