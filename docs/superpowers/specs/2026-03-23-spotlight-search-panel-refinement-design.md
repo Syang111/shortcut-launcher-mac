@@ -15,8 +15,9 @@ This is a focused UI-and-interaction pass. It does not change the search index, 
 ## Goals
 
 - Make the search panel read visually as one coherent Spotlight-style floating surface.
+- Make the initial panel state collapse to a compact search-box-only shell until the user types.
 - Emphasize `action + shortcut` as the primary information, with `app` as secondary metadata.
-- Ensure up/down keyboard navigation always changes the selected result when multiple results exist.
+- Ensure up/down keyboard navigation always changes the selected result when multiple results exist, even while the search field remains focused.
 - Ensure a single selected result remains fully visible and is not clipped or partially hidden.
 - Add automated regression coverage for the above interaction requirements.
 
@@ -70,17 +71,23 @@ The design target is therefore a single floating search surface with lightweight
 
 ### Panel Structure
 
-The panel should keep the current two-part logical structure but visually present as a single surface:
+The panel should keep the current search-first interaction but visually present as a single surface:
 
-1. Search header
+1. Compact initial shell
+   - when the query is empty, the panel should render only the search field region
+   - no large empty-state body should appear before the user types
+   - the compact shell should still feel like the same Spotlight-style floating surface
+
+2. Search header
    - integrated magnifying-glass icon
    - search input text that is at least 8 points larger than result action text
    - one low-contrast separator between header and results
 
-2. Results region
+3. Results region
    - visually continuous with the header
    - compact, vertically scannable list
    - no strong "card pile" feeling for unselected rows
+   - appears only after the user enters a non-empty query
 
 The overall silhouette should move closer to Spotlight by adjusting:
 
@@ -96,6 +103,20 @@ Concrete structure requirements:
 - the panel must use one outer material/background treatment instead of separate top/bottom blocks
 - unselected rows must not render as individually boxed cards with their own elevated shadows
 - selected-row emphasis must come from an in-surface highlight treatment, not a separate floating card treatment
+- the panel must not show a darker or gray titlebar strip, edge seam, or other top-chrome artifact above the rounded surface
+
+### Results Viewport Rule
+
+The panel should expand only as far as needed for the current result set:
+
+- when the query is empty, only the compact search shell is visible
+- when exactly one result is visible, the results viewport must expand enough to fully show that one selected row without clipping
+- when multiple results are visible, the viewport should show at most 6 rows before scrolling is required
+- if more than 6 results match, the panel should preserve a stable height and rely on scrolling for the remaining rows
+
+The default visible-row cap for this refinement is therefore:
+
+- `maximumVisibleResults = 6`
 
 ### Result Row Hierarchy
 
@@ -141,14 +162,22 @@ When the panel is shown:
 - query is empty
 - visible results are empty until the user types
 - no row is selected
+- the search field remains the active first responder
 
 For a non-empty query with results:
 
 - the first result is selected by default
-- `down` moves selection to the next result
-- `up` moves selection to the previous result
+- `down` moves selection to the next result while leaving text entry active
+- `up` moves selection to the previous result while leaving text entry active
 - selection stops at bounds and does not wrap
 - when only one result exists, up/down remain harmless no-ops while preserving the selected result
+- `left` and `right` continue to move the text cursor inside the search field
+- `Esc` dismisses the panel
+
+Root-cause expectation for implementation:
+
+- if up/down do not move selection while the search field is focused, treat the issue as an AppKit first-responder or field-editor command-routing bug
+- do not accept a fix that relies only on outer SwiftUI `onMoveCommand` handling if the focused text field still consumes the relevant commands first
 
 When the result set changes:
 
@@ -212,19 +241,23 @@ For this spec, "preserve current dismiss/show semantics" means all of the follow
 Use deterministic queries from the current shipped dataset or installed user overrides:
 
 - multi-result query: `screen`
-- single-result query: `lock screen`
+- single-result query: `selected area`
 
-- header and results appear inside one continuous outer rounded panel
+- opening the panel with an empty query shows only a compact search shell rather than a large empty content area
+- after typing, header and results appear inside one continuous outer rounded panel
 - there is no visible split into separate white/gray blocks
+- there is no darker or gray titlebar strip or seam above the panel surface
 - unselected rows appear flat within the shared list surface rather than as separate floating cards
 - selected row is highlighted more strongly than surrounding rows without introducing a second card layer
 - search input text is rendered larger than result-row action text
 - action text remains on the leading edge and shortcut remains visible on the trailing edge of the same row
 - app text remains visible under or beside the action text with a weaker visual treatment than the action text
 - no alias/helper text is shown inside result rows
-- pressing `down` repeatedly advances through rows until the last row
-- pressing `up` repeatedly advances back to the first row
+- pressing `down` repeatedly while the search field is focused advances through rows until the last row
+- pressing `up` repeatedly while the search field is focused advances back to the first row
+- pressing `left` and `right` still edits within the query text
 - when a query returns one result, that row is fully visible with no clipping
+- when a query returns more than 6 results, the panel shows only the first 6 rows before scrolling
 - opening the panel shows an empty query, no results, and no selection before typing
 - opening the panel still centers it on the active screen
 - showing and dismissing the panel still work through both the existing toggle path and `Esc`
@@ -239,8 +272,9 @@ At minimum, automated tests must prove:
 - zero-result queries clear selection
 - transitions from multiple results to one result preserve a valid selected row for that single result
 - one-result scenarios keep a stable valid selection under move commands
+- the command-routing path used by the focused search field maps AppKit `moveUp:` and `moveDown:` selectors to search-selection commands without affecting `moveLeft:` and `moveRight:`
 - the UI-facing selected-row presentation path changes when move commands change the selected result
-- a dedicated sizing/layout helper used to guarantee single-result visibility is directly covered by automated tests and is mandatory for this refinement
+- a dedicated sizing/layout helper used to guarantee single-result visibility and a 6-row maximum viewport is directly covered by automated tests and is mandatory for this refinement
 
 Manual verification still confirms the final rendered no-clipping behavior in the built app, but the implementation is not planning-complete without the automated sizing helper coverage above.
 
