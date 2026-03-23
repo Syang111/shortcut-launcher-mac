@@ -5,7 +5,7 @@ Status: Draft for spec review
 
 ## Summary
 
-Refine the existing search panel so it actually feels closer to macOS Spotlight while preserving the app's shortcut-first read-only workflow. This design covers two kinds of changes only:
+Refine the existing search panel so it more closely matches the approved Spotlight-like direction while preserving the app's shortcut-first read-only workflow. This design covers two kinds of changes only:
 
 - Visual refinement toward the approved `A3` direction: a Spotlight-like floating surface with more restrained information hierarchy.
 - Functional fixes for keyboard selection and single-result display so the UI behaves correctly under manual and automated acceptance.
@@ -56,14 +56,15 @@ When there is exactly one selected result, part of the row is not fully visible.
 
 ## Approved Product Direction
 
-The approved direction is `A3`:
+The approved direction for this refinement is:
 
-- Visual foundation of option `A`: closely aligned to the native Spotlight feel.
-- Information hierarchy made even more restrained: default emphasis on `action + shortcut`.
-- `app` remains visible but visually lighter.
-- Additional metadata, if retained, must not dominate the row or create clipping risk.
+- one shared outer translucent panel surface
+- restrained result rows inside that shared surface
+- default emphasis on `action + shortcut`
+- `app` retained as secondary text only
+- no persistent helper text in rows if it risks crowding or clipping
 
-This means the panel should feel more like one translucent system surface and less like a stack of independently boxed list cards.
+The design target is therefore a single floating search surface with lightweight rows inside it, not a stack of standalone cards.
 
 ## Design
 
@@ -73,8 +74,8 @@ The panel should keep the current two-part logical structure but visually presen
 
 1. Search header
    - integrated magnifying-glass icon
-   - large Spotlight-style input text
-   - subtle separator between header and results
+   - prominent search input text sized clearly larger than row text
+   - one low-contrast separator between header and results
 
 2. Results region
    - visually continuous with the header
@@ -103,15 +104,16 @@ Each result row should use the following hierarchy:
 1. Primary: action
 2. Primary-secondary: shortcut glyph/string
 3. Secondary: app
-4. Tertiary: any additional helper text only if it does not compete with the above or create clipping
+4. Tertiary: omitted for this refinement pass
 
 Design rules:
 
 - Unselected rows should be mostly flat and lightweight.
+- Unselected rows must not have their own opaque fill, elevated shadow, or bordered-card treatment.
 - Selected row should read as a highlighted lane within the same surface, not as a separate elevated card.
-- Shortcut display should remain crisp and immediately readable.
-- App name should stay visible but intentionally quieter than action and shortcut.
-- If alias/helper text is shown, it must be optional and layout-safe. It should disappear before causing clipping or crowding.
+- Shortcut display must remain visible at the right edge of the row without truncating before the action text.
+- App name should stay visible but use a lighter visual treatment than the action text.
+- Alias/helper text should not be shown in result rows during this refinement pass.
 
 ### Single-Result Layout Rule
 
@@ -145,7 +147,7 @@ For a non-empty query with results:
 When the result set changes:
 
 - if a query change produces zero results, selection clears
-- if a query change produces one or more results, selection resets to the first visible result unless the current selected identifier still exists under the already-defined reload-preservation behavior
+- if a query change produces one or more results, selection resets to the first visible result
 - if a previously multi-result query becomes a single-result query, that sole result becomes the selected row and remains fully visible
 
 ### UI Synchronization
@@ -181,6 +183,13 @@ Boundaries:
 - avoid broad refactors unrelated to the panel
 - preserve current dismiss/show semantics
 
+For this spec, "preserve current dismiss/show semantics" means all of the following remain true after the refinement:
+
+- showing the panel still resets query/results/selection according to current app behavior
+- pressing `Esc` still dismisses the panel
+- toggling through the global hotkey or fallback menu still shows and hides the same panel controller
+- panel resizing must not break centering on the active screen
+
 ## Error Handling And Regression Safety
 
 - If helper text creates layout instability, prefer removing or conditionally hiding it rather than forcing more vertical density.
@@ -197,10 +206,13 @@ Use queries that return multiple results, such as terms for screenshots or tab m
 - there is no visible split into separate white/gray blocks
 - unselected rows appear flat within the shared list surface rather than as separate floating cards
 - selected row is highlighted more strongly than surrounding rows without introducing a second card layer
-- action text remains the strongest text element, shortcut remains immediately readable, and app text is visibly lighter than action
+- search input text is visibly larger than result-row text
+- action text remains the strongest text element, shortcut remains visible at the trailing edge, and app text is lighter than action
 - pressing `down` repeatedly advances through rows until the last row
 - pressing `up` repeatedly advances back to the first row
 - when a query returns one result, that row is fully visible with no clipping
+- opening the panel still centers it on the active screen
+- showing and dismissing the panel still work through both the existing toggle path and `Esc`
 
 ### Automated Acceptance
 
