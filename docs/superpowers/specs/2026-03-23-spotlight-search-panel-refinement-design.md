@@ -178,9 +178,12 @@ Primary files expected to change:
 
 - `ShortcutLauncher/Features/Search/SearchView.swift`
 - `ShortcutLauncher/Features/Search/SearchResultRowView.swift`
-- `ShortcutLauncher/Features/Search/EmptyStateView.swift`
 - `ShortcutLauncher/App/SearchPanelController.swift`
 - relevant search view-model and test files only if needed for keyboard-selection correctness
+
+Optional file:
+
+- `ShortcutLauncher/Features/Search/EmptyStateView.swift` only if the empty-state styling still needs to be aligned with the refined panel treatment
 
 Boundaries:
 
@@ -206,7 +209,10 @@ For this spec, "preserve current dismiss/show semantics" means all of the follow
 
 ### Manual Acceptance
 
-Use queries that return multiple results, such as terms for screenshots or tab management:
+Use deterministic queries from the current shipped dataset or installed user overrides:
+
+- multi-result query: `screen`
+- single-result query: `lock screen`
 
 - header and results appear inside one continuous outer rounded panel
 - there is no visible split into separate white/gray blocks
@@ -234,12 +240,9 @@ At minimum, automated tests must prove:
 - transitions from multiple results to one result preserve a valid selected row for that single result
 - one-result scenarios keep a stable valid selection under move commands
 - the UI-facing selected-row presentation path changes when move commands change the selected result
-- any extracted sizing or layout helper used to guarantee single-result visibility is directly covered by automated tests
+- a dedicated sizing/layout helper used to guarantee single-result visibility is directly covered by automated tests and is mandatory for this refinement
 
-If the clipping fix cannot be covered by an automated UI assertion in the current harness, the spec allows a mixed verification fallback only if both are true:
-
-- the sizing calculation that prevents clipping is covered by unit tests
-- final no-clipping confirmation is performed manually against the built app
+Manual verification still confirms the final rendered no-clipping behavior in the built app, but the implementation is not planning-complete without the automated sizing helper coverage above.
 
 ## Verification
 
