@@ -297,12 +297,12 @@ final class SearchViewPresentationTests: XCTestCase {
 }
 
 final class SearchResultRowViewTests: XCTestCase {
-    func test_selected_metadata_line_includes_app_and_display_shortcut() {
+    func test_metadata_line_includes_app_and_textual_shortcut() {
         let record = SearchFixtures.records().first { $0.id == "macos.screenshot.area" }!
 
         XCTAssertEqual(
-            SearchResultRowView.selectedMetadataLine(for: record),
-            "macOS  ⇧⌘4"
+            SearchResultRowView.metadataLine(for: record),
+            "macOS  shift+command+4"
         )
     }
 }
@@ -468,6 +468,59 @@ final class SearchPanelControllerTests: XCTestCase {
         controller.hide()
 
         XCTAssertEqual(controller.panelHeightForTesting, SearchViewPresentation.compactPanelHeight)
+    }
+
+    func test_visible_panel_preserves_user_dragged_position_when_height_changes() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+        let visibleFrame = NSRect(x: 100, y: 0, width: 1440, height: 1000)
+        let initialFrame = controller.panelFrameForTesting(
+            visibleFrame: visibleFrame,
+            currentFrame: .zero,
+            height: SearchViewPresentation.compactPanelHeight,
+            didUserMove: false
+        )
+        let movedFrame = NSRect(
+            x: initialFrame.origin.x + 84,
+            y: initialFrame.origin.y - 36,
+            width: initialFrame.width,
+            height: initialFrame.height
+        )
+        let updatedFrame = controller.panelFrameForTesting(
+            visibleFrame: visibleFrame,
+            currentFrame: movedFrame,
+            height: 473,
+            didUserMove: true
+        )
+
+        XCTAssertEqual(updatedFrame.minX, movedFrame.minX, accuracy: 0.5)
+        XCTAssertEqual(updatedFrame.maxY, movedFrame.maxY, accuracy: 0.5)
+        XCTAssertEqual(updatedFrame.height, 473, accuracy: 0.5)
+    }
+
+    func test_reopening_panel_recenters_after_previous_session_drag() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+        let visibleFrame = NSRect(x: 100, y: 0, width: 1440, height: 1000)
+        let centeredFrame = controller.panelFrameForTesting(
+            visibleFrame: visibleFrame,
+            currentFrame: .zero,
+            height: SearchViewPresentation.compactPanelHeight,
+            didUserMove: false
+        )
+        let movedFrame = NSRect(
+            x: centeredFrame.origin.x + 72,
+            y: centeredFrame.origin.y - 28,
+            width: centeredFrame.width,
+            height: centeredFrame.height
+        )
+        let reopenedFrame = controller.panelFrameForTesting(
+            visibleFrame: visibleFrame,
+            currentFrame: movedFrame,
+            height: SearchViewPresentation.compactPanelHeight,
+            didUserMove: false
+        )
+
+        XCTAssertEqual(reopenedFrame.minX, centeredFrame.minX, accuracy: 0.5)
+        XCTAssertEqual(reopenedFrame.minY, centeredFrame.minY, accuracy: 0.5)
     }
 }
 

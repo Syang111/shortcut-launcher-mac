@@ -13,30 +13,23 @@ struct SearchResultRowView: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                if !isSelected {
-                    Text(Self.displayShortcut(for: record))
-                        .font(
-                            .system(
-                                size: SearchViewPresentation.shortcutFontSize,
-                                weight: .semibold,
-                                design: .rounded
-                            )
+                Text(Self.displayShortcut(for: record))
+                    .font(
+                        .system(
+                            size: SearchViewPresentation.shortcutFontSize,
+                            weight: .semibold,
+                            design: .rounded
                         )
-                        .foregroundStyle(Color.secondary.opacity(0.82))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
+                    )
+                    .foregroundStyle(Color.secondary.opacity(isSelected ? 0.92 : 0.82))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
-            if isSelected {
-                selectedMetadataText
-                    .lineLimit(1)
-            } else {
-                Text(record.app)
-                    .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
-                    .foregroundStyle(Color.secondary.opacity(0.72))
-                    .lineLimit(1)
-            }
+            Text(Self.metadataLine(for: record))
+                .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
+                .foregroundStyle(Color.secondary.opacity(isSelected ? 0.8 : 0.72))
+                .lineLimit(1)
         }
         .frame(
             maxWidth: .infinity,
@@ -69,29 +62,40 @@ struct SearchResultRowView: View {
         )
     }
 
-    private var selectedMetadataText: Text {
-        Text(record.app)
-            .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
-            .foregroundStyle(Color.secondary.opacity(0.88)) +
-        Text("  ")
-            .font(.system(size: SearchViewPresentation.appFontSize, weight: .medium))
-            .foregroundStyle(Color.secondary.opacity(0.74)) +
-        Text(Self.displayShortcut(for: record))
-            .font(
-                .system(
-                    size: SearchViewPresentation.shortcutFontSize,
-                    weight: .semibold,
-                    design: .rounded
-                )
-            )
-            .foregroundStyle(Color.accentColor.opacity(0.96))
-    }
-
-    static func selectedMetadataLine(for record: ShortcutRecord) -> String {
-        "\(record.app)  \(displayShortcut(for: record))"
+    static func metadataLine(for record: ShortcutRecord) -> String {
+        "\(record.app)  \(textualShortcut(for: record))"
     }
 
     static func displayShortcut(for record: ShortcutRecord) -> String {
         (try? ShortcutKeyChord.parse(record.shortcut).displayString) ?? record.shortcut
+    }
+
+    private static func textualShortcut(for record: ShortcutRecord) -> String {
+        let rawParts = record.shortcut
+            .split(separator: "+")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !rawParts.isEmpty else {
+            return record.shortcut.lowercased()
+        }
+
+        return rawParts
+            .map { textualShortcutToken(for: $0) }
+            .joined(separator: "+")
+    }
+
+    private static func textualShortcutToken(for token: String) -> String {
+        switch token.lowercased() {
+        case "cmd", "⌘":
+            return "command"
+        case "ctrl", "ctl", "⌃":
+            return "control"
+        case "opt", "alt", "⌥":
+            return "option"
+        case "⇧":
+            return "shift"
+        default:
+            return token.lowercased()
+        }
     }
 }

@@ -13,6 +13,8 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
     private lazy var panel: NSPanel = makePanel()
     private weak var previousFrontmostApp: NSRunningApplication?
     private var currentPanelHeight = SearchViewPresentation.compactPanelHeight
+    private var didUserMovePanelThisSession = false
+    private var isUpdatingPanelFrame = false
 
     init(viewModel: SearchViewModel) {
         self.viewModel = viewModel
@@ -34,6 +36,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         capturePreviousFrontmostApp()
         viewModel.resetForDismiss()
         currentPanelHeight = SearchViewPresentation.compactPanelHeight
+        didUserMovePanelThisSession = false
         updatePanelFrame()
         ensureContent()
 
@@ -51,6 +54,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         panel.orderOut(nil)
         viewModel.resetForDismiss()
         currentPanelHeight = SearchViewPresentation.compactPanelHeight
+        didUserMovePanelThisSession = false
         restorePreviousFrontmostApp()
     }
 
@@ -72,6 +76,14 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         hide()
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        guard panel.isVisible, !isUpdatingPanelFrame else {
+            return
+        }
+
+        didUserMovePanelThisSession = true
     }
 
     private func ensureContent() {
@@ -129,17 +141,17 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
             return
         }
 
-        let width = SearchViewPresentation.panelWidth
-        let height = currentPanelHeight
         let visibleFrame = targetScreen.visibleFrame
-        let clampedHeight = min(height, visibleFrame.height - 40)
-        let frame = NSRect(
-            x: visibleFrame.midX - (width / 2),
-            y: visibleFrame.midY - (clampedHeight / 2),
-            width: width,
-            height: clampedHeight
+        let frame = panelFrame(
+            visibleFrame: visibleFrame,
+            currentFrame: panel.frame,
+            height: currentPanelHeight,
+            didUserMove: panel.isVisible && didUserMovePanelThisSession
         )
+
+        isUpdatingPanelFrame = true
         panel.setFrame(frame, display: false)
+        isUpdatingPanelFrame = false
     }
 
     private func screenContainingMouseLocation() -> NSScreen? {
@@ -162,6 +174,40 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         updatePanelFrame()
     }
 
+    private func panelFrame(
+        visibleFrame: NSRect,
+        currentFrame: NSRect,
+        height: CGFloat,
+        didUserMove: Bool
+    ) -> NSRect {
+        let width = SearchViewPresentation.panelWidth
+        let clampedHeight = min(height, visibleFrame.height - 40)
+
+        guard didUserMove else {
+            return NSRect(
+                x: visibleFrame.midX - (width / 2),
+                y: visibleFrame.midY - (clampedHeight / 2),
+                width: width,
+                height: clampedHeight
+            )
+        }
+
+        let preservedTopEdge = currentFrame.maxY
+        let maxX = visibleFrame.maxX - width
+        let minY = visibleFrame.minY
+        let maxY = visibleFrame.maxY
+
+        let x = min(max(currentFrame.minX, visibleFrame.minX), maxX)
+        let y = min(max(preservedTopEdge - clampedHeight, minY), maxY - clampedHeight)
+
+        return NSRect(
+            x: x,
+            y: y,
+            width: width,
+            height: clampedHeight
+        )
+    }
+
     var panelHeightForTesting: CGFloat {
         currentPanelHeight
     }
@@ -172,5 +218,19 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
 
     func updatePanelHeightForTesting(_ height: CGFloat) {
         updatePanelHeight(height)
+    }
+
+    func panelFrameForTesting(
+        visibleFrame: NSRect,
+        currentFrame: NSRect,
+        height: CGFloat,
+        didUserMove: Bool
+    ) -> NSRect {
+        panelFrame(
+            visibleFrame: visibleFrame,
+            currentFrame: currentFrame,
+            height: max(height, SearchViewPresentation.compactPanelHeight),
+            didUserMove: didUserMove
+        )
     }
 }
