@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import ShortcutLauncher
 
@@ -28,6 +29,50 @@ final class SearchViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.selectedID, "finder.copy")
     }
 
+    func test_zero_result_query_clears_selection() {
+        let viewModel = SearchViewModel(index: .fixture)
+
+        viewModel.updateQuery("copy")
+        XCTAssertNotNil(viewModel.selectedID)
+
+        viewModel.updateQuery("zzz")
+
+        XCTAssertTrue(viewModel.results.isEmpty)
+        XCTAssertNil(viewModel.selectedID)
+    }
+
+    func test_query_change_with_results_resets_selection_to_first_visible_result() {
+        let viewModel = SearchViewModel(index: .fixture)
+
+        viewModel.updateQuery("copy")
+        viewModel.moveSelectionDown()
+        XCTAssertNotEqual(viewModel.selectedID, viewModel.results.first?.id)
+
+        viewModel.updateQuery("close")
+
+        XCTAssertFalse(viewModel.results.isEmpty)
+        XCTAssertEqual(viewModel.selectedID, viewModel.results.first?.id)
+    }
+
+    func test_move_selection_traverses_intermediate_rows() {
+        let viewModel = SearchViewModel(index: .largeFixture)
+
+        viewModel.updateQuery("copy")
+
+        let resultIDs = viewModel.results.map(\.id)
+        XCTAssertGreaterThanOrEqual(resultIDs.count, 3)
+        XCTAssertEqual(viewModel.selectedID, resultIDs[0])
+
+        viewModel.moveSelectionDown()
+        XCTAssertEqual(viewModel.selectedID, resultIDs[1])
+
+        viewModel.moveSelectionDown()
+        XCTAssertEqual(viewModel.selectedID, resultIDs[2])
+
+        viewModel.moveSelectionUp()
+        XCTAssertEqual(viewModel.selectedID, resultIDs[1])
+    }
+
     func test_selection_clamps_and_does_not_wrap() {
         let viewModel = SearchViewModel(index: .fixture)
 
@@ -35,6 +80,50 @@ final class SearchViewModelTests: XCTestCase {
         viewModel.moveSelectionUp()
 
         XCTAssertEqual(viewModel.selectedID, "finder.copy")
+    }
+
+    func test_selection_clamps_at_last_row_without_wrapping() {
+        let viewModel = SearchViewModel(index: .fixture)
+
+        viewModel.updateQuery("close")
+        let resultIDs = viewModel.results.map(\.id)
+        XCTAssertGreaterThanOrEqual(resultIDs.count, 2)
+
+        for _ in 0..<resultIDs.count + 2 {
+            viewModel.moveSelectionDown()
+        }
+
+        XCTAssertEqual(viewModel.selectedID, resultIDs.last)
+    }
+
+    func test_move_commands_are_no_ops_for_single_result_query() {
+        let viewModel = SearchViewModel(index: .fixture)
+
+        viewModel.updateQuery("selected area")
+
+        XCTAssertEqual(viewModel.results.map(\.id), ["macos.screenshot.area"])
+        XCTAssertEqual(viewModel.selectedID, "macos.screenshot.area")
+
+        viewModel.moveSelectionDown()
+        XCTAssertEqual(viewModel.selectedID, "macos.screenshot.area")
+
+        viewModel.moveSelectionUp()
+        XCTAssertEqual(viewModel.selectedID, "macos.screenshot.area")
+    }
+
+    func test_multi_result_query_that_becomes_single_result_selects_sole_visible_result() {
+        let viewModel = SearchViewModel(index: .fixture)
+
+        viewModel.updateQuery("screen")
+        XCTAssertGreaterThan(viewModel.results.count, 1)
+
+        viewModel.moveSelectionDown()
+        XCTAssertEqual(viewModel.selectedID, viewModel.results[1].id)
+
+        viewModel.updateQuery("selected area")
+
+        XCTAssertEqual(viewModel.results.map(\.id), ["macos.screenshot.area"])
+        XCTAssertEqual(viewModel.selectedID, "macos.screenshot.area")
     }
 
     func test_return_is_a_no_op() {
@@ -98,9 +187,97 @@ final class SearchViewModelTests: XCTestCase {
     }
 }
 
+final class SearchViewPresentationTests: XCTestCase {
+    func test_selected_row_presentation_tracks_selected_id_changes() {
+        let first = SearchFixtures.records()[0]
+        let second = SearchFixtures.records()[1]
+
+        XCTAssertTrue(SearchViewPresentation.isSelected(recordID: first.id, selectedID: first.id))
+        XCTAssertFalse(SearchViewPresentation.isSelected(recordID: second.id, selectedID: first.id))
+        XCTAssertTrue(SearchViewPresentation.isSelected(recordID: second.id, selectedID: second.id))
+    }
+
+    func test_single_selected_result_minimum_height_fits_selected_row_layout() {
+        let minimumHeight = SearchViewPresentation.minimumVisibleListHeight(
+            resultCount: 1,
+            hasSelectedVisibleRow: true
+        )
+
+        XCTAssertEqual(minimumHeight, 94)
+    }
+
+    func test_multiple_results_list_height_accounts_for_one_selected_row() {
+        let minimumHeight = SearchViewPresentation.minimumVisibleListHeight(
+            resultCount: 3,
+            hasSelectedVisibleRow: true
+        )
+
+        XCTAssertEqual(minimumHeight, 210)
+    }
+
+    func test_multiple_results_without_selected_row_use_unselected_heights_only() {
+        let minimumHeight = SearchViewPresentation.minimumVisibleListHeight(
+            resultCount: 3,
+            hasSelectedVisibleRow: false
+        )
+
+        XCTAssertEqual(minimumHeight, 194)
+    }
+
+    func test_list_height_caps_at_maximum_visible_results() {
+        let minimumHeight = SearchViewPresentation.minimumVisibleListHeight(
+            resultCount: 20,
+            hasSelectedVisibleRow: true
+        )
+
+        XCTAssertEqual(minimumHeight, 500)
+    }
+
+    func test_search_field_font_stays_at_least_eight_points_larger_than_action_font() {
+        XCTAssertGreaterThanOrEqual(
+            SearchViewPresentation.searchFieldFontSize - SearchViewPresentation.actionFontSize,
+            8
+        )
+    }
+
+    func test_panel_size_matches_a3_spotlight_contract() {
+        XCTAssertEqual(SearchViewPresentation.panelWidth, 720)
+        XCTAssertEqual(SearchViewPresentation.panelHeight, 612)
+    }
+}
+
+final class SearchTextFieldCommandTests: XCTestCase {
+    func test_supported_selectors_map_to_search_commands() {
+        XCTAssertEqual(
+            SearchTextFieldCommand(selector: #selector(NSResponder.moveUp(_:))),
+            .moveUp
+        )
+        XCTAssertEqual(
+            SearchTextFieldCommand(selector: #selector(NSResponder.moveDown(_:))),
+            .moveDown
+        )
+        XCTAssertEqual(
+            SearchTextFieldCommand(selector: #selector(NSResponder.insertNewline(_:))),
+            .submit
+        )
+        XCTAssertEqual(
+            SearchTextFieldCommand(selector: #selector(NSResponder.cancelOperation(_:))),
+            .cancel
+        )
+    }
+
+    func test_unsupported_selectors_do_not_map_to_search_commands() {
+        XCTAssertNil(SearchTextFieldCommand(selector: #selector(NSResponder.insertTab(_:))))
+    }
+}
+
 private extension SearchIndex {
     static var fixture: SearchIndex {
         SearchFixtures.makeIndex()
+    }
+
+    static var largeFixture: SearchIndex {
+        SearchFixtures.makeLargeIndex()
     }
 
     static var fixtureWithoutFinderCopy: SearchIndex {

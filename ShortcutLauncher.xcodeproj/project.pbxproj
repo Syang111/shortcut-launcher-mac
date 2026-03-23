@@ -21,6 +21,7 @@
 		775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */; };
 		7802A2CA96265CBA7F3B869C /* ShortcutKeyChordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECF8B3735BDD1A3FB4AEED2 /* ShortcutKeyChordTests.swift */; };
 		78B6EE597F75CB4BB0763C44 /* ShortcutRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042007469E9A58385A599268 /* ShortcutRepository.swift */; };
+		7DB75038C41FE1A5565E350D /* SearchQueryTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987DAE9CD0E77D4F1BA33954 /* SearchQueryTextField.swift */; };
 		7F7B916A301983C73C050077 /* ShortcutRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFF73040E9DD23C2B40D8C6 /* ShortcutRepositoryTests.swift */; };
 		8BD91A5F6ACB9F2B3FC72BD1 /* SearchFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E978D25BE7285E90D84E7E /* SearchFixtures.swift */; };
 		8FD1D9BC22EAB6B3DA226BB3 /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC14DEE059B281845BDDBA7D /* DiagnosticsView.swift */; };
@@ -35,6 +36,7 @@
 		E20EDCC085A43797D97BBE36 /* DiagnosticsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953343B8E79627FB579814FF /* DiagnosticsStore.swift */; };
 		E729C4A0FEA727B734B3FFF7 /* QueryNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F89FAE1D47DE3168BF99F09 /* QueryNormalizer.swift */; };
 		E7341DF81EC17ED000815AFC /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB98623E12DDEDFBBF10087 /* SearchView.swift */; };
+		F552593BBB57C6B6D38BD0FA /* SearchViewPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBCD87A067EFCE0D6D183F58 /* SearchViewPresentation.swift */; };
 		F5D5F3C2D0B8C596AECFC577 /* QueryNormalizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C9D00AFC06C019E6B2CA67 /* QueryNormalizerTests.swift */; };
 		F668B7A0618CA13F870BD77C /* SearchScorerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF72A76415BA488BE979A604 /* SearchScorerTests.swift */; };
 		FE5F4D8C9CCDB6EAC40B6934 /* SearchResultRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A7D3D24B70693E58FCB04B /* SearchResultRowView.swift */; };
@@ -69,6 +71,7 @@
 		7D58A54709D37CA6AA9C7A00 /* ShortcutAliasBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutAliasBuilder.swift; sourceTree = "<group>"; };
 		7EB8CF5DCF8E8C04E5217545 /* SearchViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModelTests.swift; sourceTree = "<group>"; };
 		953343B8E79627FB579814FF /* DiagnosticsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsStore.swift; sourceTree = "<group>"; };
+		987DAE9CD0E77D4F1BA33954 /* SearchQueryTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchQueryTextField.swift; sourceTree = "<group>"; };
 		9A663B32174A55C66A44B353 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		9A8E3A3171422EA600466008 /* ShortcutLauncherApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutLauncherApp.swift; sourceTree = "<group>"; };
 		9F89FAE1D47DE3168BF99F09 /* QueryNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueryNormalizer.swift; sourceTree = "<group>"; };
@@ -81,6 +84,7 @@
 		DFB33D3CDF2CEB9D6675A7CA /* ShortcutLauncher.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShortcutLauncher.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E2526735835D538A397743B2 /* SearchIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchIndexTests.swift; sourceTree = "<group>"; };
 		E3E6F8B1D056F25E128560B7 /* ShortcutSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutSource.swift; sourceTree = "<group>"; };
+		EBCD87A067EFCE0D6D183F58 /* SearchViewPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewPresentation.swift; sourceTree = "<group>"; };
 		EC19691116372C00FF0EE3BB /* DiagnosticEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticEntry.swift; sourceTree = "<group>"; };
 		F8B856F318FBAC062AB57832 /* ShortcutLauncherTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ShortcutLauncherTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F98EC603018668B1312976FA /* shortcuts.builtin.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = shortcuts.builtin.json; sourceTree = "<group>"; };
@@ -139,9 +143,11 @@
 			isa = PBXGroup;
 			children = (
 				9A663B32174A55C66A44B353 /* EmptyStateView.swift */,
+				987DAE9CD0E77D4F1BA33954 /* SearchQueryTextField.swift */,
 				60A7D3D24B70693E58FCB04B /* SearchResultRowView.swift */,
 				CEB98623E12DDEDFBBF10087 /* SearchView.swift */,
 				6ADA70C1891A45842DD5035B /* SearchViewModel.swift */,
+				EBCD87A067EFCE0D6D183F58 /* SearchViewPresentation.swift */,
 			);
 			path = Search;
 			sourceTree = "<group>";
@@ -311,10 +317,12 @@
 				8BD91A5F6ACB9F2B3FC72BD1 /* SearchFixtures.swift in Sources */,
 				B820938A845BD33FE3B6906F /* SearchIndex.swift in Sources */,
 				9E25FE0B3EAC9A32F820598F /* SearchPanelController.swift in Sources */,
+				7DB75038C41FE1A5565E350D /* SearchQueryTextField.swift in Sources */,
 				FE5F4D8C9CCDB6EAC40B6934 /* SearchResultRowView.swift in Sources */,
 				D388737ACB872FAFCE30D83C /* SearchScorer.swift in Sources */,
 				E7341DF81EC17ED000815AFC /* SearchView.swift in Sources */,
 				A8018E0418F6C41FCC9485BF /* SearchViewModel.swift in Sources */,
+				F552593BBB57C6B6D38BD0FA /* SearchViewPresentation.swift in Sources */,
 				0131FE5DF546F21BD61BE85B /* ShortcutAliasBuilder.swift in Sources */,
 				1A63E6F34B696354C32ADECA /* ShortcutKeyChord.swift in Sources */,
 				775A8B063B3C77363EC51949 /* ShortcutLauncherApp.swift in Sources */,

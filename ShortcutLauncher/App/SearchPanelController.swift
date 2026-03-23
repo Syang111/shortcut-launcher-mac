@@ -84,7 +84,12 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+            contentRect: NSRect(
+                x: 0,
+                y: 0,
+                width: SearchViewPresentation.panelWidth,
+                height: SearchViewPresentation.panelHeight
+            ),
             styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -98,6 +103,8 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isMovableByWindowBackground = true
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
         panel.standardWindowButton(.closeButton)?.isHidden = true
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
@@ -114,8 +121,8 @@ final class SearchPanelController: NSObject, NSWindowDelegate {
             return
         }
 
-        let width: CGFloat = 640
-        let height: CGFloat = 480
+        let width = SearchViewPresentation.panelWidth
+        let height = SearchViewPresentation.panelHeight
         let visibleFrame = targetScreen.visibleFrame
         let frame = NSRect(
             x: visibleFrame.midX - (width / 2),
