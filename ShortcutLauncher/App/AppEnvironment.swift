@@ -233,6 +233,7 @@ final class AppEnvironment: ObservableObject {
                     at: userOverrideURL,
                     defaultContents: Data("[]".utf8)
                 )
+                try self.canonicalizeUserShortcutFile(at: ensuredURL)
                 guard self.urlOpener(ensuredURL) else {
                     throw AppEnvironmentError.openFailed(ensuredURL.path)
                 }
@@ -245,6 +246,34 @@ final class AppEnvironment: ObservableObject {
                     message: error.localizedDescription
                 )
             }
+        }
+    }
+
+    private func canonicalizeUserShortcutFile(at url: URL) throws {
+        guard fileManager.fileExists(atPath: url.path) else {
+            return
+        }
+
+        let data = try Data(contentsOf: url)
+        guard let records = try? JSONDecoder().decode([ShortcutRecordDTO].self, from: data) else {
+            return
+        }
+
+        let normalized = records.map { record in
+            CanonicalUserShortcutRecord(
+                app: record.app,
+                action: record.action,
+                shortcut: record.shortcut,
+                hints: record.hints ?? record.tokens
+            )
+        }
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let normalizedData = try encoder.encode(normalized)
+
+        if normalizedData != data {
+            try normalizedData.write(to: url, options: .atomic)
         }
     }
 
@@ -267,6 +296,13 @@ final class AppEnvironment: ObservableObject {
         alert.addButton(withTitle: "OK")
         alert.runModal()
     }
+}
+
+private struct CanonicalUserShortcutRecord: Codable {
+    let app: String
+    let action: String
+    let shortcut: String
+    let hints: [String]?
 }
 
 private enum AppEnvironmentError: LocalizedError {

@@ -48,6 +48,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
 
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
+        focusSearchField()
     }
 
     func hide() {
@@ -258,5 +259,54 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
     private func styleHostingView(_ view: NSView) {
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.clear.cgColor
+    }
+
+    private func focusSearchField(retriesRemaining: Int = 4) {
+        guard panel.isVisible else {
+            return
+        }
+
+        guard let searchField = findSearchField(in: panel.contentView) else {
+            guard retriesRemaining > 0 else {
+                return
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                self?.focusSearchField(retriesRemaining: retriesRemaining - 1)
+            }
+            return
+        }
+
+        panel.initialFirstResponder = searchField
+        if panel.firstResponder !== searchField {
+            panel.makeFirstResponder(searchField)
+        }
+
+        let hasTextFocus = panel.firstResponder === searchField || panel.firstResponder is NSTextView
+        guard !hasTextFocus, retriesRemaining > 0 else {
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            self?.focusSearchField(retriesRemaining: retriesRemaining - 1)
+        }
+    }
+
+    private func findSearchField(in rootView: NSView?) -> SearchQueryNSTextField? {
+        guard let rootView else {
+            return nil
+        }
+
+        if let field = rootView as? SearchQueryNSTextField {
+            return field
+        }
+
+        for subview in rootView.subviews {
+            if let field = findSearchField(in: subview) {
+                return field
+            }
+        }
+
+        return nil
     }
 }
