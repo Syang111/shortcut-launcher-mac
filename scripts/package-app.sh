@@ -26,8 +26,23 @@ if [[ ! -d "${APP_PATH}" ]]; then
   exit 1
 fi
 
+# Re-sign the full app bundle so the packaged app has a coherent signature.
+# Without this, CODE_SIGNING_ALLOWED=NO can leave a linker-signed executable
+# inside an unsigned bundle, which Gatekeeper reports as a damaged app.
+codesign \
+  --force \
+  --deep \
+  --sign - \
+  --timestamp=none \
+  "${APP_PATH}"
+
+codesign --verify --deep --strict --verbose=2 "${APP_PATH}"
+
 rm -f "${ZIP_PATH}"
 ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "${ZIP_PATH}"
 
+echo "Note: ${APP_NAME} is ad-hoc signed for packaging and local testing."
+echo "For GitHub distribution without a Developer ID certificate, users must"
+echo "right-click the app and choose Open on first launch."
 echo "Packaged:"
 echo "  ${ZIP_PATH}"

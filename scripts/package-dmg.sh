@@ -27,5 +27,7 @@ hdiutil create \
   -format UDZO \
   "${DMG_PATH}"
 
+echo "Note: ${DMG_PATH} is unsigned and not notarized."
+echo "Users will need to right-click the app and choose Open on first launch."
 echo "Packaged:"
 echo "  ${DMG_PATH}"
