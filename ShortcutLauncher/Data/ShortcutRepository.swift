@@ -52,7 +52,7 @@ actor ShortcutRepository {
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
         if !fileManager.fileExists(atPath: url.path) {
-            try Data("[]".utf8).write(to: url, options: .atomic)
+            try makeInitialUserOverrideContents().write(to: url, options: .atomic)
         }
 
         return url
@@ -313,12 +313,23 @@ actor ShortcutRepository {
         var positionsByID = Dictionary(
             uniqueKeysWithValues: builtinRecords.enumerated().map { ($1.id, $0) }
         )
+        var positionsBySemanticKey = Dictionary(
+            uniqueKeysWithValues: builtinRecords.enumerated().map { (makeSemanticMergeKey(for: $1), $0) }
+        )
 
         for userRecord in userRecords {
             if let existingIndex = positionsByID[userRecord.id] {
+                let previousSemanticKey = makeSemanticMergeKey(for: merged[existingIndex])
                 merged[existingIndex] = userRecord
+                positionsBySemanticKey.removeValue(forKey: previousSemanticKey)
+                positionsBySemanticKey[makeSemanticMergeKey(for: userRecord)] = existingIndex
+            } else if let existingIndex = positionsBySemanticKey[makeSemanticMergeKey(for: userRecord)] {
+                merged[existingIndex] = userRecord
+                positionsByID[userRecord.id] = existingIndex
+                positionsBySemanticKey[makeSemanticMergeKey(for: userRecord)] = existingIndex
             } else {
                 positionsByID[userRecord.id] = merged.count
+                positionsBySemanticKey[makeSemanticMergeKey(for: userRecord)] = merged.count
                 merged.append(userRecord)
             }
         }
@@ -382,11 +393,46 @@ actor ShortcutRepository {
             try data.write(to: url, options: .atomic)
         }
     }
+
+    private func makeInitialUserOverrideContents() throws -> Data {
+        let builtinData = try resourceLoader.builtinData()
+        guard let builtinRecords = try? JSONDecoder().decode([ShortcutRecordDTO].self, from: builtinData) else {
+            return Data("[]".utf8)
+        }
+
+        let canonicalRecords = builtinRecords.map { record in
+            CanonicalUserShortcutRecord(
+                app: record.app,
+                action: record.action,
+                shortcut: record.shortcut,
+                hints: record.hints ?? record.tokens
+            )
+        }
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(canonicalRecords)
+    }
+
+    private func makeSemanticMergeKey(for record: ShortcutRecord) -> String {
+        [
+            QueryNormalizer.normalize(record.app),
+            QueryNormalizer.normalize(record.action),
+            QueryNormalizer.normalize(record.shortcut)
+        ].joined(separator: "|")
+    }
 }
 
 private struct IndexedRecordDTO {
     let index: Int
     let dto: ShortcutRecordDTO
+}
+
+private struct CanonicalUserShortcutRecord: Codable {
+    let app: String
+    let action: String
+    let shortcut: String
+    let hints: [String]?
 }
 
 private struct BundleShortcutResourceLoader: ShortcutResourceLoading {

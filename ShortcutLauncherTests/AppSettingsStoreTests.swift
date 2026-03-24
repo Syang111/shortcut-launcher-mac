@@ -183,6 +183,30 @@ final class AppSettingsStoreTests: XCTestCase {
     }
 
     @MainActor
+    func test_ensure_user_override_file_seeds_from_builtin_records_for_first_open() async throws {
+        let repository = ShortcutRepository(
+            resourceLoader: InMemoryShortcutResourceLoader(
+                builtin: #"[{"id":"finder.copy","app":"Finder","action":"Copy","shortcut":"Command+C","tokens":["copy item"]}]"#,
+                user: nil
+            ),
+            diagnosticsStore: DiagnosticsStore(),
+            fileManager: fileManager,
+            bundleIdentifier: bundleIdentifier
+        )
+
+        let url = try await repository.ensureUserOverrideFileExists()
+        let data = try Data(contentsOf: url)
+        let json = try JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+        let first = try XCTUnwrap(json?.first)
+
+        XCTAssertEqual(first["app"] as? String, "Finder")
+        XCTAssertEqual(first["action"] as? String, "Copy")
+        XCTAssertEqual(first["shortcut"] as? String, "Command+C")
+        XCTAssertEqual(first["hints"] as? [String], ["copy item"])
+        XCTAssertNil(first["id"])
+    }
+
+    @MainActor
     func test_ensure_user_override_file_migrates_legacy_path_to_new_path() async throws {
         let legacyURL = rootURL
             .appendingPathComponent(bundleIdentifier, isDirectory: true)

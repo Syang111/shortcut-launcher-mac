@@ -82,6 +82,15 @@ final class ShortcutRepositoryTests: XCTestCase {
         XCTAssertEqual(records[0].tokens ?? [], ["close tab", "关闭标签页"])
     }
 
+    func test_user_record_without_id_matching_builtin_semantics_replaces_instead_of_duplicates() async throws {
+        let (repository, _) = await makeRepository(builtin: builtinJSON, user: noIDUserJSONMatchingBuiltin)
+
+        let records = try await repository.load()
+
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records[0].source, .user)
+    }
+
     @MainActor
     private func makeRepository(builtin: String, user: String?) -> (ShortcutRepository, InMemoryShortcutResourceLoader) {
         let loader = InMemoryShortcutResourceLoader(builtin: builtin, user: user)
@@ -219,6 +228,17 @@ private let hintsUserJSON = """
     "action": "Close Tab",
     "shortcut": "Command+W",
     "hints": ["close tab", "关闭标签页"]
+  }
+]
+"""
+
+private let noIDUserJSONMatchingBuiltin = """
+[
+  {
+    "app": "Finder",
+    "action": "Copy",
+    "shortcut": "Command+C",
+    "hints": ["copy item"]
   }
 ]
 """
