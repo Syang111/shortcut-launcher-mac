@@ -2,12 +2,12 @@
 
 ## Mission / MVP
 
-Build and maintain a native macOS shortcut lookup app that opens with `Control + Space` by default, searches a bundled shortcut catalog plus user overrides, and shows a fast read-only result list. MVP is query-and-read only: no in-app editing, no `Return` action, no foreground-app-aware ranking yet.
+Build and maintain a native macOS shortcut lookup app that opens with `Control + Space` by default, seeds a user shortcut file from bundled data on first run, then searches only the user file at runtime. MVP is query-and-read only: no in-app editing, no `Return` action, no foreground-app-aware ranking yet.
 
 ## Codebase Map
 
 - `ShortcutLauncher/App`: app shell, menu bar item, global hotkey, floating panel, startup wiring in `AppEnvironment`.
-- `ShortcutLauncher/Data`: bundled + user JSON loading, validation, diagnostics, reload coordination, file watching.
+- `ShortcutLauncher/Data`: first-run seeding from bundled JSON, runtime user JSON loading, validation, diagnostics, reload coordination, file watching.
 - `ShortcutLauncher/Search`: normalization, alias expansion, scoring, in-memory index, search fixtures.
 - `ShortcutLauncher/Features`: SwiftUI search UI, result rows, empty state, diagnostics view.
 - `ShortcutLauncherTests`: XCTest coverage for normalization, key chord parsing, repository merge/validation, scoring/index ranking, reload/view-model behavior.
@@ -39,8 +39,8 @@ Build and maintain a native macOS shortcut lookup app that opens with `Control +
 - Launch app, then verify `Control + Space` toggles the floating panel and `Esc` dismisses it.
 - Query flow: non-empty query auto-selects first result; empty query shows no results; arrow keys do nothing with no results.
 - Menu bar fallback: `Open Search`, `Open User Shortcuts`, `Open Settings File`, `Diagnostics`, `Quit`.
-- Hotkey settings: edit `~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json` and confirm valid hotkey changes reload immediately; invalid values preserve the previous working hotkey.
-- User override flow: edit `~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json` and confirm reload keeps last valid data on invalid JSON, reverts to builtin when the file is deleted.
+- Hotkey settings: edit `~/Library/Application Support/shortcut-launcher/settings.json` and confirm valid hotkey changes reload immediately; invalid values preserve the previous working hotkey.
+- User shortcut flow: edit `~/Library/Application Support/shortcut-launcher/shortcuts.user.json` and confirm runtime search reflects only that file, keeps last valid data on invalid JSON, removes seeded records when you delete them from the file, and recreates a seeded file when the whole file is deleted.
 
 ## Canonical Docs
 
@@ -50,8 +50,8 @@ Build and maintain a native macOS shortcut lookup app that opens with `Control +
 
 ## Current Caveats
 
-- Built-in runtime data is intentionally tiny right now: `ShortcutLauncher/Resources/shortcuts.builtin.json` currently ships only a minimal starter record set, so search breadth is not representative yet.
-- User overrides are operationally important because they replace builtin records by `id` or append new ones; they are not partial merges.
+- Built-in data is only a first-run seed source: `ShortcutLauncher/Resources/shortcuts.builtin.json` populates the initial `shortcuts.user.json`, then runtime search uses only the user file.
+- Existing user files are preserved as-is across upgrades; new builtin shortcuts are not backfilled automatically.
 - Search is fully in-memory and currently context-free: no foreground-app prioritization in MVP.
 - Panel dismissal resets query/results/selection each time; `Return` is intentionally a no-op.
 - Hotkey failure should still leave the app usable through the menu bar fallback, with diagnostics recorded.

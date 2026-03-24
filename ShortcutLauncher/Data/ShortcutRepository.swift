@@ -59,13 +59,13 @@ actor ShortcutRepository {
     }
 
     func load() async throws -> [ShortcutRecord] {
-        let records = try await loadMergedRecords(keepLastValidOnInvalidUserJSON: false)
+        let records = try await loadUserRecords(keepLastValidOnInvalidUserJSON: false)
         lastSuccessfulRecords = records
         return records
     }
 
     func reloadKeepingLastValid() async throws -> [ShortcutRecord] {
-        let records = try await loadMergedRecords(keepLastValidOnInvalidUserJSON: true)
+        let records = try await loadUserRecords(keepLastValidOnInvalidUserJSON: true)
         lastSuccessfulRecords = records
         return records
     }
@@ -74,36 +74,27 @@ actor ShortcutRepository {
         await diagnosticsStore.contains(snippet)
     }
 
-    private func loadMergedRecords(keepLastValidOnInvalidUserJSON: Bool) async throws -> [ShortcutRecord] {
-        let userPath = userOverrideURL().path
+    private func loadUserRecords(keepLastValidOnInvalidUserJSON: Bool) async throws -> [ShortcutRecord] {
+        let userURL = try ensureUserOverrideFileExists()
+        let userPath = userURL.path
+
         do {
-            try migrateLegacyUserOverrideFileIfNeeded(to: userOverrideURL())
-        } catch {
-            await recordDiagnostic(
-                level: .warning,
-                message: "failed to migrate legacy user shortcuts path: \(error.localizedDescription)",
+            guard let userData = try resourceLoader.userOverrideData() else {
+                return []
+            }
+
+            let records = try await loadRecords(
+                from: userData,
+                source: .user,
                 sourcePath: userPath
             )
-        }
 
-        let builtinRecords = try await loadRecords(
-            from: try resourceLoader.builtinData(),
-            source: .builtin,
-            sourcePath: "builtin"
-        )
-
-        let userRecords: [ShortcutRecord]
-
-        do {
-            if let userData = try resourceLoader.userOverrideData() {
-                userRecords = try await loadRecords(
-                    from: userData,
-                    source: .user,
-                    sourcePath: userPath
-                )
-            } else {
-                userRecords = []
-            }
+            await recordDiagnostic(
+                level: .info,
+                message: "load completed with \(records.count) records",
+                sourcePath: userPath
+            )
+            return records
         } catch let error as RepositoryError {
             if keepLastValidOnInvalidUserJSON,
                case .invalidJSON = error,
@@ -117,14 +108,6 @@ actor ShortcutRepository {
             }
             throw error
         }
-
-        let merged = mergeRecords(builtinRecords: builtinRecords, userRecords: userRecords)
-        await recordDiagnostic(
-            level: .info,
-            message: "load completed with \(merged.count) records",
-            sourcePath: userPath
-        )
-        return merged
     }
 
     private func loadRecords(

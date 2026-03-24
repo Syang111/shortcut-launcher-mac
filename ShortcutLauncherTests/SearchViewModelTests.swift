@@ -167,13 +167,22 @@ final class SearchViewModelTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
-    func test_delete_user_file_reverts_to_builtin_records() async throws {
+    func test_removing_seeded_shortcut_from_user_file_removes_it_from_search() async throws {
+        let coordinator = try await ReloadCoordinatorHarness.seededOnlyFixture()
+
+        try await coordinator.replaceUserFile(with: "[]")
+        let results = try await coordinator.currentResults("copy")
+
+        XCTAssertFalse(results.contains(where: { $0.action == "Copy" }))
+    }
+
+    func test_delete_user_file_recreates_seeded_records() async throws {
         let coordinator = try await ReloadCoordinatorHarness.fixture()
 
         try await coordinator.deleteUserFile()
         let results = try await coordinator.currentResults("copy")
 
-        XCTAssertTrue(results.contains(where: { $0.id == "finder.copy" }))
+        XCTAssertTrue(results.contains(where: { $0.action == "Copy" }))
     }
 
     func test_reset_for_dismiss_clears_query_results_and_selection() {
@@ -539,8 +548,11 @@ private extension SearchIndex {
 }
 
 private actor ReloadCoordinatorHarness {
+    private let rootURL: URL
+    private let fileManager: ReloadHarnessFileManager
     private let loader: ReloadHarnessResourceLoader
     private let coordinator: ReloadCoordinator
+    private let userURL: URL
 
     static func fixture() async throws -> ReloadCoordinatorHarness {
         try await ReloadCoordinatorHarness(
@@ -549,18 +561,51 @@ private actor ReloadCoordinatorHarness {
         )
     }
 
+    static func seededOnlyFixture() async throws -> ReloadCoordinatorHarness {
+        try await ReloadCoordinatorHarness(
+            builtin: reloadBuiltinJSON,
+            user: nil
+        )
+    }
+
     init(builtin: String, user: String?) async throws {
-        let loader = ReloadHarnessResourceLoader(builtin: builtin, user: user)
+        let bundleIdentifier = "com.shiyang.shortcut-launcher"
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let fileManager = ReloadHarnessFileManager(applicationSupportRoot: rootURL)
+        let userURL = rootURL
+            .appendingPathComponent("shortcut-launcher", isDirectory: true)
+            .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+        let loader = ReloadHarnessResourceLoader(
+            builtin: builtin,
+            userURL: userURL,
+            fileManager: fileManager
+        )
         let diagnosticsStore = await MainActor.run { DiagnosticsStore() }
         let repository = await MainActor.run {
-            ShortcutRepository(resourceLoader: loader, diagnosticsStore: diagnosticsStore)
+            ShortcutRepository(
+                resourceLoader: loader,
+                diagnosticsStore: diagnosticsStore,
+                fileManager: fileManager,
+                bundleIdentifier: bundleIdentifier
+            )
         }
         let viewModel = await MainActor.run {
             SearchViewModel(index: SearchIndex(documents: []))
         }
 
+        if let user {
+            try fileManager.createDirectory(at: userURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(user.utf8).write(to: userURL)
+        }
+
+        self.rootURL = rootURL
+        self.fileManager = fileManager
         self.loader = loader
         self.coordinator = ReloadCoordinator(repository: repository, viewModel: viewModel)
+        self.userURL = userURL
 
         try await coordinator.loadInitialIndex()
     }
@@ -570,23 +615,36 @@ private actor ReloadCoordinatorHarness {
     }
 
     func applyInvalidUserJSON() async throws {
-        loader.swapUserData(reloadInvalidJSON)
+        try await replaceUserFile(with: reloadInvalidJSON)
+    }
+
+    func replaceUserFile(with raw: String) async throws {
+        try fileManager.createDirectory(at: userURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(raw.utf8).write(to: userURL, options: .atomic)
         try await coordinator.reloadKeepingLastValid()
     }
 
     func deleteUserFile() async throws {
-        loader.swapUserData(nil)
+        if fileManager.fileExists(atPath: userURL.path) {
+            try fileManager.removeItem(at: userURL)
+        }
         try await coordinator.reloadKeepingLastValid()
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: rootURL)
     }
 }
 
 private final class ReloadHarnessResourceLoader: ShortcutResourceLoading {
-    private var builtinPayload: Data
-    private var userPayload: Data?
+    private let builtinPayload: Data
+    private let userURL: URL
+    private let fileManager: FileManager
 
-    init(builtin: String, user: String?) {
+    init(builtin: String, userURL: URL, fileManager: FileManager) {
         builtinPayload = Data(builtin.utf8)
-        userPayload = user.map { Data($0.utf8) }
+        self.userURL = userURL
+        self.fileManager = fileManager
     }
 
     func builtinData() throws -> Data {
@@ -594,11 +652,27 @@ private final class ReloadHarnessResourceLoader: ShortcutResourceLoading {
     }
 
     func userOverrideData() throws -> Data? {
-        userPayload
+        guard fileManager.fileExists(atPath: userURL.path) else {
+            return nil
+        }
+        return try Data(contentsOf: userURL)
+    }
+}
+
+private final class ReloadHarnessFileManager: FileManager {
+    private let applicationSupportRoot: URL
+
+    init(applicationSupportRoot: URL) {
+        self.applicationSupportRoot = applicationSupportRoot
+        super.init()
     }
 
-    func swapUserData(_ raw: String?) {
-        userPayload = raw.map { Data($0.utf8) }
+    override func urls(for directory: SearchPathDirectory, in domainMask: SearchPathDomainMask) -> [URL] {
+        if directory == .applicationSupportDirectory, domainMask == .userDomainMask {
+            return [applicationSupportRoot]
+        }
+
+        return super.urls(for: directory, in: domainMask)
     }
 }
 
