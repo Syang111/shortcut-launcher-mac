@@ -457,6 +457,16 @@ final class SearchPanelControllerTests: XCTestCase {
         XCTAssertFalse(controller.panelForTesting.isVisible)
     }
 
+    func test_show_prepares_search_field_as_initial_first_responder() {
+        let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
+
+        controller.show()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+
+        XCTAssertTrue(controller.panelForTesting.isVisible)
+        XCTAssertNotNil(controller.panelForTesting.initialFirstResponder)
+    }
+
     func test_handle_escape_hides_visible_panel() {
         let controller = SearchPanelController(viewModel: SearchViewModel(index: .fixture))
 

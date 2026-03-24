@@ -1,5 +1,6 @@
 import Carbon
 import Foundation
+import OSLog
 
 struct GlobalHotkeyRegistrationToken {
     let id: UUID
@@ -16,7 +17,7 @@ struct GlobalHotkeyRegistrationToken {
 }
 
 protocol GlobalHotkeyRegistering {
-    func installHandler(_ handler: @escaping () -> Void) throws
+    func installHandler(_ handler: @escaping (String) -> Void) throws
     func register(
         hotkeyString: String,
         keyCode: UInt32,
@@ -49,6 +50,7 @@ struct HotkeyRegistrationOutcome: Equatable {
 
 @MainActor
 final class HotkeyManager {
+    private static let logger = Logger(subsystem: "com.shiyang.shortcut-launcher", category: "Hotkey")
     enum Error: LocalizedError, Equatable {
         case unsupportedHotkey(String)
         case registrarFailure(String)
@@ -118,9 +120,9 @@ final class HotkeyManager {
         }
 
         do {
-            try registrar.installHandler { [weak self] in
+            try registrar.installHandler { [weak self] hotkeyString in
                 Task { @MainActor [weak self] in
-                    self?.handleHotkeyPressed()
+                    self?.handleHotkeyPressed(triggeredHotkey: hotkeyString)
                 }
             }
             eventHandlerInstalled = true
@@ -148,6 +150,7 @@ final class HotkeyManager {
         }
 
         do {
+            Self.logger.info("Replacing hotkey from \(currentHotkey, privacy: .public) to \(preferredHotkey, privacy: .public)")
             let replacementToken = try registrar.register(
                 hotkeyString: preferredHotkey,
                 keyCode: descriptor.keyCode,
@@ -201,6 +204,7 @@ final class HotkeyManager {
         attemptedHotkeys: inout [String]
     ) throws -> String? {
         attemptedHotkeys.append(hotkeyString)
+        Self.logger.info("Attempting hotkey registration for \(hotkeyString, privacy: .public)")
 
         guard let descriptor = makeGlobalHotkeyDescriptor(for: hotkeyString) else {
             recordDiagnostic(
@@ -221,8 +225,10 @@ final class HotkeyManager {
             diagnosticsStore.record(
                 DiagnosticEntry(level: .info, message: "hotkey registered as \(hotkeyString)")
             )
+            Self.logger.info("Registered hotkey as \(hotkeyString, privacy: .public)")
             return hotkeyString
         } catch {
+            Self.logger.error("Hotkey registration failed for \(hotkeyString, privacy: .public): \(error.localizedDescription, privacy: .public)")
             recordDiagnostic(
                 level: .error,
                 message: diagnosticMessage(for: error, hotkeyString: hotkeyString)
@@ -248,7 +254,13 @@ final class HotkeyManager {
         diagnosticsStore.record(DiagnosticEntry(level: level, message: message))
     }
 
-    private func handleHotkeyPressed() {
+    private func handleHotkeyPressed(triggeredHotkey: String) {
+        guard triggeredHotkey == activeHotkeyStringForTesting else {
+            Self.logger.info("Ignoring hotkey event for \(triggeredHotkey, privacy: .public); active is \(self.activeHotkeyStringForTesting ?? "nil", privacy: .public)")
+            return
+        }
+
+        Self.logger.info("Received active hotkey event for \(triggeredHotkey, privacy: .public)")
         let timestamp = ISO8601DateFormatter().string(from: Date())
         diagnosticsStore.record(
             DiagnosticEntry(level: .info, message: "hotkey trigger received at \(timestamp)")
@@ -272,13 +284,41 @@ struct GlobalHotkeyDescriptor {
     let modifiers: UInt32
 }
 
-private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
-    private var eventHandlerRef: EventHandlerRef?
-    private var hotkeyHandler: (() -> Void)?
-    private var nextHotkeyID: UInt32 = 1
+final class CarbonHotkeyRoutingState {
+    private var hotkeyHandler: ((String) -> Void)?
+    private var hotkeyStringsByID: [UInt32: String] = [:]
 
-    func installHandler(_ handler: @escaping () -> Void) throws {
+    func installHandler(_ handler: @escaping (String) -> Void) {
         hotkeyHandler = handler
+    }
+
+    func store(hotkeyString: String, for hotkeyID: UInt32) {
+        hotkeyStringsByID[hotkeyID] = hotkeyString
+    }
+
+    func removeHotkey(for hotkeyID: UInt32) {
+        hotkeyStringsByID.removeValue(forKey: hotkeyID)
+    }
+
+    func handleEvent(hotkeyID: UInt32) -> OSStatus {
+        guard let hotkeyString = hotkeyStringsByID[hotkeyID] else {
+            return OSStatus(eventNotHandledErr)
+        }
+
+        hotkeyHandler?(hotkeyString)
+        return noErr
+    }
+}
+
+final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
+    private static var nextHotkeyIDSeed: UInt32 = 1
+    private static let logger = Logger(subsystem: "com.shiyang.shortcut-launcher", category: "CarbonHotkey")
+
+    private var eventHandlerRef: EventHandlerRef?
+    private let routingState = CarbonHotkeyRoutingState()
+
+    func installHandler(_ handler: @escaping (String) -> Void) throws {
+        routingState.installHandler(handler)
 
         guard eventHandlerRef == nil else {
             return
@@ -291,7 +331,7 @@ private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
 
         let installStatus = InstallEventHandler(
             GetEventDispatcherTarget(),
-            { _, _, userData in
+            { _, eventRef, userData in
                 guard let userData else {
                     return noErr
                 }
@@ -299,8 +339,7 @@ private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
                 let registrar = Unmanaged<CarbonGlobalHotkeyRegistrar>
                     .fromOpaque(userData)
                     .takeUnretainedValue()
-                registrar.hotkeyHandler?()
-                return noErr
+                return registrar.handleEvent(eventRef: eventRef)
             },
             1,
             &eventType,
@@ -319,8 +358,8 @@ private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
         modifiers: UInt32
     ) throws -> GlobalHotkeyRegistrationToken {
         var hotKeyRef: EventHotKeyRef?
-        let hotKeyID = EventHotKeyID(signature: fourCharCode(from: "SHLT"), id: nextHotkeyID)
-        nextHotkeyID += 1
+        let hotkeyIDValue = CarbonGlobalHotkeyRegistrar.makeHotkeyID()
+        let hotKeyID = EventHotKeyID(signature: fourCharCode(from: "SHLT"), id: hotkeyIDValue)
 
         let registerStatus = RegisterEventHotKey(
             keyCode,
@@ -335,9 +374,45 @@ private final class CarbonGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
             throw HotkeyRegistrarError.registrationFailed(registerStatus, hotkeyString)
         }
 
+        routingState.store(hotkeyString: hotkeyString, for: hotkeyIDValue)
+        Self.logger.info("Carbon registered id=\(hotkeyIDValue) hotkey=\(hotkeyString, privacy: .public) keyCode=\(keyCode) modifiers=\(modifiers)")
+
         return GlobalHotkeyRegistrationToken {
+            self.routingState.removeHotkey(for: hotkeyIDValue)
             UnregisterEventHotKey(hotKeyRef)
         }
+    }
+
+    private func handleEvent(eventRef: EventRef?) -> OSStatus {
+        guard let eventRef else {
+            return OSStatus(eventNotHandledErr)
+        }
+
+        var hotKeyID = EventHotKeyID()
+        let status = GetEventParameter(
+            eventRef,
+            EventParamName(kEventParamDirectObject),
+            EventParamType(typeEventHotKeyID),
+            nil,
+            MemoryLayout<EventHotKeyID>.size,
+            nil,
+            &hotKeyID
+        )
+
+        guard status == noErr else {
+            return OSStatus(eventNotHandledErr)
+        }
+
+        Self.logger.info("Carbon event received id=\(hotKeyID.id)")
+        return routingState.handleEvent(hotkeyID: hotKeyID.id)
+    }
+
+    private static func makeHotkeyID() -> UInt32 {
+        defer {
+            nextHotkeyIDSeed &+= 1
+        }
+
+        return nextHotkeyIDSeed
     }
 }
 

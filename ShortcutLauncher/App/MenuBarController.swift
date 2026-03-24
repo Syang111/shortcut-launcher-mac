@@ -1,5 +1,67 @@
 import AppKit
 
+private enum LauncherActionDescriptor: CaseIterable {
+    case openSearch
+    case openUserShortcuts
+    case openSettingsFile
+    case diagnostics
+    case quit
+
+    var title: String {
+        switch self {
+        case .openSearch:
+            return "Open Search"
+        case .openUserShortcuts:
+            return "Open User Shortcuts"
+        case .openSettingsFile:
+            return "Open Settings File"
+        case .diagnostics:
+            return "Diagnostics"
+        case .quit:
+            return "Quit"
+        }
+    }
+
+    var quickActionID: QuickActionID {
+        switch self {
+        case .openSearch:
+            return .openSearch
+        case .openUserShortcuts:
+            return .openUserShortcuts
+        case .openSettingsFile:
+            return .openSettingsFile
+        case .diagnostics:
+            return .diagnostics
+        case .quit:
+            return .quit
+        }
+    }
+
+    var selector: Selector {
+        switch self {
+        case .openSearch:
+            return #selector(MenuBarActionHandler.openSearch)
+        case .openUserShortcuts:
+            return #selector(MenuBarActionHandler.openUserShortcuts)
+        case .openSettingsFile:
+            return #selector(MenuBarActionHandler.openSettingsFile)
+        case .diagnostics:
+            return #selector(MenuBarActionHandler.showDiagnostics)
+        case .quit:
+            return #selector(MenuBarActionHandler.quit)
+        }
+    }
+
+    var keyEquivalent: String {
+        switch self {
+        case .quit:
+            return "q"
+        default:
+            return ""
+        }
+    }
+}
+
 @MainActor
 final class MenuBarController: NSObject {
     private var statusItem: NSStatusItem?
@@ -42,52 +104,63 @@ final class MenuBarController: NSObject {
         return makeMenu()
     }
 
+    func makeQuickActionsForTesting(
+        open: @escaping @MainActor () -> Void,
+        openUserShortcuts: @escaping @MainActor () -> Void,
+        openSettingsFile: @escaping @MainActor () -> Void,
+        diagnostics: @escaping @MainActor () -> Void,
+        quit: @escaping @MainActor () -> Void
+    ) -> [QuickActionItem] {
+        makeQuickActionItems(
+            open: open,
+            openUserShortcuts: openUserShortcuts,
+            openSettingsFile: openSettingsFile,
+            diagnostics: diagnostics,
+            quit: quit
+        )
+    }
+
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        for descriptor in LauncherActionDescriptor.allCases {
+            if descriptor == .quit {
+                menu.addItem(.separator())
+            }
 
-        let openItem = NSMenuItem(
-            title: "Open Search",
-            action: #selector(MenuBarActionHandler.openSearch),
-            keyEquivalent: ""
-        )
-        openItem.target = actionHandler
-        menu.addItem(openItem)
-
-        let openUserShortcutsItem = NSMenuItem(
-            title: "Open User Shortcuts",
-            action: #selector(MenuBarActionHandler.openUserShortcuts),
-            keyEquivalent: ""
-        )
-        openUserShortcutsItem.target = actionHandler
-        menu.addItem(openUserShortcutsItem)
-
-        let openSettingsFileItem = NSMenuItem(
-            title: "Open Settings File",
-            action: #selector(MenuBarActionHandler.openSettingsFile),
-            keyEquivalent: ""
-        )
-        openSettingsFileItem.target = actionHandler
-        menu.addItem(openSettingsFileItem)
-
-        let diagnosticsItem = NSMenuItem(
-            title: "Diagnostics",
-            action: #selector(MenuBarActionHandler.showDiagnostics),
-            keyEquivalent: ""
-        )
-        diagnosticsItem.target = actionHandler
-        menu.addItem(diagnosticsItem)
-
-        menu.addItem(.separator())
-
-        let quitItem = NSMenuItem(
-            title: "Quit",
-            action: #selector(MenuBarActionHandler.quit),
-            keyEquivalent: "q"
-        )
-        quitItem.target = actionHandler
-        menu.addItem(quitItem)
+            let item = NSMenuItem(
+                title: descriptor.title,
+                action: descriptor.selector,
+                keyEquivalent: descriptor.keyEquivalent
+            )
+            item.target = actionHandler
+            menu.addItem(item)
+        }
 
         return menu
+    }
+
+    private func makeQuickActionItems(
+        open: @escaping @MainActor () -> Void,
+        openUserShortcuts: @escaping @MainActor () -> Void,
+        openSettingsFile: @escaping @MainActor () -> Void,
+        diagnostics: @escaping @MainActor () -> Void,
+        quit: @escaping @MainActor () -> Void
+    ) -> [QuickActionItem] {
+        let handlers: [LauncherActionDescriptor: @MainActor () -> Void] = [
+            .openSearch: open,
+            .openUserShortcuts: openUserShortcuts,
+            .openSettingsFile: openSettingsFile,
+            .diagnostics: diagnostics,
+            .quit: quit
+        ]
+
+        return LauncherActionDescriptor.allCases.map { descriptor in
+            QuickActionItem(
+                id: descriptor.quickActionID,
+                title: descriptor.title,
+                perform: handlers[descriptor] ?? {}
+            )
+        }
     }
 
     private func configureHandlers(

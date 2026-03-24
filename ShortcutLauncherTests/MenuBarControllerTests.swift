@@ -49,6 +49,48 @@ final class MenuBarControllerTests: XCTestCase {
         XCTAssertEqual(quitCount, 1)
     }
 
+    func test_quick_actions_use_same_titles_and_callbacks_as_menu_actions() {
+        let controller = MenuBarController()
+        var openCount = 0
+        var openUserShortcutsCount = 0
+        var openSettingsFileCount = 0
+        var diagnosticsCount = 0
+        var quitCount = 0
+
+        let menu = controller.makeMenuForTesting(
+            open: { openCount += 1 },
+            openUserShortcuts: { openUserShortcutsCount += 1 },
+            openSettingsFile: { openSettingsFileCount += 1 },
+            diagnostics: { diagnosticsCount += 1 },
+            quit: { quitCount += 1 }
+        )
+
+        let quickActions = controller.makeQuickActionsForTesting(
+            open: { openCount += 1 },
+            openUserShortcuts: { openUserShortcutsCount += 1 },
+            openSettingsFile: { openSettingsFileCount += 1 },
+            diagnostics: { diagnosticsCount += 1 },
+            quit: { quitCount += 1 }
+        )
+
+        XCTAssertEqual(
+            quickActions.map(\.title),
+            menu.items.compactMap { $0.isSeparatorItem ? nil : $0.title }
+        )
+
+        quickActions.first(where: { $0.id == .openSearch })?.perform()
+        quickActions.first(where: { $0.id == .openUserShortcuts })?.perform()
+        quickActions.first(where: { $0.id == .openSettingsFile })?.perform()
+        quickActions.first(where: { $0.id == .diagnostics })?.perform()
+        quickActions.first(where: { $0.id == .quit })?.perform()
+
+        XCTAssertEqual(openCount, 1)
+        XCTAssertEqual(openUserShortcutsCount, 1)
+        XCTAssertEqual(openSettingsFileCount, 1)
+        XCTAssertEqual(diagnosticsCount, 1)
+        XCTAssertEqual(quitCount, 1)
+    }
+
     private func triggerMenuItem(
         _ menu: NSMenu,
         title: String,

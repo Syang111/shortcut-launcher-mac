@@ -5,36 +5,54 @@ import XCTest
 
 @MainActor
 final class HotkeyManagerTests: XCTestCase {
-    func test_startup_default_attempts_control_space_not_option_space() throws {
+    func test_startup_default_attempts_option_space_not_control_space() throws {
         let diagnosticsStore = DiagnosticsStore()
         let registrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
         let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let quickActionsManager = HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: quickActionsRegistrar
+        )
         let environment = makeEnvironment(
             diagnosticsStore: diagnosticsStore,
             settingsProvider: SequencedAppSettingsProvider(results: [.success(.default)]),
-            hotkeyManager: manager
+            hotkeyManager: manager,
+            quickActionsHotkeyManager: quickActionsManager
         )
 
         try environment.configureInitialHotkeyForTesting()
 
         XCTAssertEqual(registrar.attempts.map(\.keyCode), [UInt32(kVK_Space)])
-        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(controlKey)])
-        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Control+Space")
+        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(optionKey)])
+        XCTAssertEqual(quickActionsRegistrar.attempts.map(\.keyCode), [UInt32(kVK_Space)])
+        XCTAssertEqual(
+            quickActionsRegistrar.attempts.map(\.modifiers),
+            [UInt32(controlKey | optionKey)]
+        )
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Space")
+        XCTAssertEqual(quickActionsManager.activeHotkeyStringForTesting, "Control+Option+Space")
     }
 
     func test_invalid_settings_preserve_previously_working_hotkey() throws {
         let diagnosticsStore = DiagnosticsStore()
         let registrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
         let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let quickActionsManager = HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: quickActionsRegistrar
+        )
         let environment = makeEnvironment(
             diagnosticsStore: diagnosticsStore,
             settingsProvider: SequencedAppSettingsProvider(
                 results: [
-                    .success(AppSettings(toggleHotkey: "Option+Escape")),
+                    .success(AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Control+Option+K")),
                     .failure(AppSettingsStoreError.invalidJSON("invalid JSON in settings.json"))
                 ]
             ),
-            hotkeyManager: manager
+            hotkeyManager: manager,
+            quickActionsHotkeyManager: quickActionsManager
         )
 
         try environment.configureInitialHotkeyForTesting()
@@ -42,28 +60,84 @@ final class HotkeyManagerTests: XCTestCase {
 
         XCTAssertEqual(registrar.attempts.map(\.keyCode), [UInt32(kVK_Escape)])
         XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(optionKey)])
+        XCTAssertEqual(quickActionsRegistrar.attempts.map(\.keyCode), [UInt32(kVK_ANSI_K)])
+        XCTAssertEqual(
+            quickActionsRegistrar.attempts.map(\.modifiers),
+            [UInt32(controlKey | optionKey)]
+        )
         XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
+        XCTAssertEqual(quickActionsManager.activeHotkeyStringForTesting, "Control+Option+K")
         XCTAssertTrue(diagnosticsStore.contains("failed to reload settings"))
     }
 
     func test_invalid_settings_records_diagnostics_before_startup_fallback() throws {
         let diagnosticsStore = DiagnosticsStore()
         let registrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
         let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let quickActionsManager = HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: quickActionsRegistrar
+        )
         let environment = makeEnvironment(
             diagnosticsStore: diagnosticsStore,
             settingsProvider: SequencedAppSettingsProvider(
                 results: [.failure(AppSettingsStoreError.invalidJSON("invalid JSON in settings.json"))]
             ),
-            hotkeyManager: manager
+            hotkeyManager: manager,
+            quickActionsHotkeyManager: quickActionsManager
         )
 
         try environment.configureInitialHotkeyForTesting()
 
         XCTAssertEqual(registrar.attempts.map(\.keyCode), [UInt32(kVK_Space)])
-        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(controlKey)])
+        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(optionKey)])
+        XCTAssertEqual(quickActionsRegistrar.attempts.map(\.keyCode), [UInt32(kVK_Space)])
+        XCTAssertEqual(
+            quickActionsRegistrar.attempts.map(\.modifiers),
+            [UInt32(controlKey | optionKey)]
+        )
         XCTAssertTrue(diagnosticsStore.contains("failed to load settings"))
         XCTAssertEqual(diagnosticsStore.entries.first?.level, .error)
+    }
+
+    func test_invalid_quick_actions_hotkey_does_not_block_main_search_hotkey() throws {
+        let diagnosticsStore = DiagnosticsStore()
+        let registrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
+        let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let quickActionsManager = HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: quickActionsRegistrar
+        )
+        let environment = makeEnvironment(
+            diagnosticsStore: diagnosticsStore,
+            settingsProvider: SequencedAppSettingsProvider(
+                results: [
+                    .success(AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Control+Ghost"))
+                ]
+            ),
+            hotkeyManager: manager,
+            quickActionsHotkeyManager: quickActionsManager
+        )
+
+        try environment.configureInitialHotkeyForTesting()
+
+        XCTAssertEqual(registrar.attempts, [
+            TestGlobalHotkeyRegistrar.Attempt(
+                keyCode: UInt32(kVK_Escape),
+                modifiers: UInt32(optionKey)
+            )
+        ])
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
+        XCTAssertEqual(quickActionsRegistrar.attempts, [
+            TestGlobalHotkeyRegistrar.Attempt(
+                keyCode: UInt32(kVK_Space),
+                modifiers: UInt32(controlKey | optionKey)
+            )
+        ])
+        XCTAssertEqual(quickActionsManager.activeHotkeyStringForTesting, "Control+Option+Space")
+        XCTAssertTrue(diagnosticsStore.contains("failed to validate hotkey 'Control+Ghost'"))
     }
 
     func test_when_configured_and_fallback_registration_fail_no_hotkey_remains_active() throws {
@@ -71,7 +145,7 @@ final class HotkeyManagerTests: XCTestCase {
         let registrar = TestGlobalHotkeyRegistrar(
             failuresByHotkey: [
                 "Option+Escape": TestGlobalHotkeyRegistrar.RegistrarFailure(status: -987),
-                "Control+Space": TestGlobalHotkeyRegistrar.RegistrarFailure(status: -988)
+                "Option+Space": TestGlobalHotkeyRegistrar.RegistrarFailure(status: -988)
             ]
         )
         let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
@@ -83,16 +157,21 @@ final class HotkeyManagerTests: XCTestCase {
         )
 
         XCTAssertNil(outcome.activeHotkey)
-        XCTAssertEqual(outcome.attemptedHotkeys, ["Option+Escape", "Control+Space"])
+        XCTAssertEqual(outcome.attemptedHotkeys, ["Option+Escape", "Option+Space"])
         XCTAssertNil(manager.activeHotkeyStringForTesting)
         XCTAssertTrue(diagnosticsStore.contains("Option+Escape"))
-        XCTAssertTrue(diagnosticsStore.contains("Control+Space"))
+        XCTAssertTrue(diagnosticsStore.contains("Option+Space"))
     }
 
     func test_settings_and_shortcut_reload_fail_independently_without_blocking_each_other() async throws {
         let diagnosticsStore = DiagnosticsStore()
         let registrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
         let manager = HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: registrar)
+        let quickActionsManager = HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: quickActionsRegistrar
+        )
         let reloadCoordinator = TestReloadCoordinator()
         reloadCoordinator.reloadError = TestFailure(message: "shortcut reload failed")
 
@@ -102,10 +181,11 @@ final class HotkeyManagerTests: XCTestCase {
                 results: [
                     .success(.default),
                     .failure(AppSettingsStoreError.invalidJSON("invalid JSON in settings.json")),
-                    .success(AppSettings(toggleHotkey: "Option+Escape"))
+                    .success(AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Control+Option+K"))
                 ]
             ),
             hotkeyManager: manager,
+            quickActionsHotkeyManager: quickActionsManager,
             reloadCoordinator: reloadCoordinator
         )
 
@@ -117,9 +197,15 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertTrue(diagnosticsStore.contains("failed to reload settings"))
         XCTAssertTrue(diagnosticsStore.contains("failed to reload user overrides"))
         XCTAssertEqual(registrar.attempts.map(\.keyCode), [UInt32(kVK_Space), UInt32(kVK_Escape)])
-        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(controlKey), UInt32(optionKey)])
+        XCTAssertEqual(registrar.attempts.map(\.modifiers), [UInt32(optionKey), UInt32(optionKey)])
+        XCTAssertEqual(quickActionsRegistrar.attempts.map(\.keyCode), [UInt32(kVK_Space), UInt32(kVK_ANSI_K)])
+        XCTAssertEqual(
+            quickActionsRegistrar.attempts.map(\.modifiers),
+            [UInt32(controlKey | optionKey), UInt32(controlKey | optionKey)]
+        )
         XCTAssertEqual(reloadCoordinator.reloadCallCount, 1)
         XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
+        XCTAssertEqual(quickActionsManager.activeHotkeyStringForTesting, "Control+Option+K")
     }
 
     func test_real_watcher_callbacks_keep_settings_and_shortcut_reload_failures_independent() async throws {
@@ -130,7 +216,7 @@ final class HotkeyManagerTests: XCTestCase {
         let settingsURL = rootURL.appendingPathComponent("settings.json")
         let userShortcutsURL = rootURL.appendingPathComponent("shortcuts.user.json")
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
-        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+        try Data(#"{"toggleHotkey":"Option+Space"}"#.utf8).write(to: settingsURL)
         try Data("[]".utf8).write(to: userShortcutsURL)
 
         let diagnosticsStore = DiagnosticsStore()
@@ -190,7 +276,7 @@ final class HotkeyManagerTests: XCTestCase {
         try Data("{".utf8).write(to: settingsURL, options: .atomic)
         await fulfillment(of: [invalidSettingsReloaded], timeout: 2.0)
 
-        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Control+Space")
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Space")
         XCTAssertTrue(diagnosticsStore.contains("failed to reload settings"))
         XCTAssertEqual(reloadCoordinator.reloadCallCount, 0)
 
@@ -202,7 +288,7 @@ final class HotkeyManagerTests: XCTestCase {
 
         XCTAssertTrue(diagnosticsStore.contains("failed to reload user overrides"))
         XCTAssertEqual(reloadCoordinator.reloadCallCount, 1)
-        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Control+Space")
+        XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Space")
         XCTAssertEqual(settingsReloadCount, 1)
 
         allowSecondSettingsReload = true
@@ -212,7 +298,7 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertEqual(
             registrar.attempts,
             [
-                TestGlobalHotkeyRegistrar.Attempt(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey)),
+                TestGlobalHotkeyRegistrar.Attempt(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey)),
                 TestGlobalHotkeyRegistrar.Attempt(keyCode: UInt32(kVK_Escape), modifiers: UInt32(optionKey))
             ]
         )
@@ -258,6 +344,49 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertFalse(diagnosticsStore.contains("failed to open user shortcuts file"))
     }
 
+    func test_search_hotkey_callback_records_search_specific_diagnostics() async throws {
+        let diagnosticsStore = DiagnosticsStore()
+        let searchRegistrar = TestGlobalHotkeyRegistrar()
+        let quickActionsRegistrar = TestGlobalHotkeyRegistrar()
+        let searchPanelController = TrackingSearchPanelController()
+        let environment = AppEnvironment(
+            diagnosticsStore: diagnosticsStore,
+            searchViewModel: SearchViewModel(index: SearchIndex(documents: [])),
+            appSettingsStore: SequencedAppSettingsProvider(
+                results: [
+                    .success(
+                        AppSettings(
+                            toggleHotkey: "Control+Shift+Space",
+                            quickActionsHotkey: "Control+Option+Space"
+                        )
+                    )
+                ]
+            ),
+            reloadCoordinator: TestReloadCoordinator(),
+            searchPanelController: searchPanelController,
+            hotkeyManager: HotkeyManager(
+                diagnosticsStore: diagnosticsStore,
+                registrar: searchRegistrar
+            ),
+            quickActionsPanelController: TestQuickActionsPanelController(),
+            quickActionsHotkeyManager: HotkeyManager(
+                diagnosticsStore: diagnosticsStore,
+                registrar: quickActionsRegistrar
+            ),
+            userOverrideWatcher: TestFileWatcher(),
+            settingsWatcher: TestFileWatcher(),
+            alertPresenter: { _, _ in }
+        )
+
+        try environment.configureInitialHotkeyForTesting()
+        searchRegistrar.simulateHotkeyPress("Control+Shift+Space")
+        await Task.yield()
+
+        XCTAssertEqual(searchPanelController.toggleCallCount, 1)
+        XCTAssertTrue(diagnosticsStore.contains("search hotkey callback fired"))
+        XCTAssertTrue(diagnosticsStore.contains("search panel toggle result: shown"))
+    }
+
 }
 
 @MainActor
@@ -265,6 +394,7 @@ private func makeEnvironment(
     diagnosticsStore: DiagnosticsStore,
     settingsProvider: some AppSettingsProviding,
     hotkeyManager: HotkeyManager,
+    quickActionsHotkeyManager: HotkeyManager? = nil,
     reloadCoordinator: some SearchIndexReloadCoordinating = TestReloadCoordinator()
 ) -> AppEnvironment {
     AppEnvironment(
@@ -274,6 +404,11 @@ private func makeEnvironment(
         reloadCoordinator: reloadCoordinator,
         searchPanelController: TestSearchPanelController(),
         hotkeyManager: hotkeyManager,
+        quickActionsPanelController: TestQuickActionsPanelController(),
+        quickActionsHotkeyManager: quickActionsHotkeyManager ?? HotkeyManager(
+            diagnosticsStore: diagnosticsStore,
+            registrar: TestGlobalHotkeyRegistrar()
+        ),
         userOverrideWatcher: TestFileWatcher(),
         settingsWatcher: TestFileWatcher(),
         alertPresenter: { _, _ in }
@@ -289,6 +424,22 @@ private struct TestFailure: LocalizedError {
 }
 
 private final class TestSearchPanelController: SearchPanelControlling {
+    func toggle() -> Bool {
+        true
+    }
+}
+
+private final class TrackingSearchPanelController: SearchPanelControlling {
+    private(set) var toggleCallCount = 0
+    var nextToggleResult = true
+
+    func toggle() -> Bool {
+        toggleCallCount += 1
+        return nextToggleResult
+    }
+}
+
+private final class TestQuickActionsPanelController: QuickActionsPanelControlling {
     func toggle() -> Bool {
         true
     }
@@ -312,6 +463,10 @@ private final class SequencedAppSettingsProvider: AppSettingsProviding {
         }
 
         return try results.removeFirst().get()
+    }
+
+    func loadUnvalidated() throws -> AppSettings {
+        try load()
     }
 }
 
@@ -380,13 +535,13 @@ private final class TestGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
     private(set) var unregisteredTokens: [UUID] = []
     private let failuresByHotkey: [String: RegistrarFailure]
     private var failureByAttempt: [Attempt: RegistrarFailure] = [:]
-    private var handler: (() -> Void)?
+    private var handler: ((String) -> Void)?
 
     init(failuresByHotkey: [String: RegistrarFailure] = [:]) {
         self.failuresByHotkey = failuresByHotkey
     }
 
-    func installHandler(_ handler: @escaping () -> Void) throws {
+    func installHandler(_ handler: @escaping (String) -> Void) throws {
         self.handler = handler
     }
 
@@ -407,6 +562,10 @@ private final class TestGlobalHotkeyRegistrar: GlobalHotkeyRegistering {
             self?.unregisteredTokens.append(tokenID)
         }
     }
+
+    func simulateHotkeyPress(_ hotkeyString: String) {
+        handler?(hotkeyString)
+    }
 }
 
 final class UserOverrideWatcherIntegrationTests: XCTestCase {
@@ -418,7 +577,7 @@ final class UserOverrideWatcherIntegrationTests: XCTestCase {
         let settingsURL = rootURL.appendingPathComponent("settings.json")
         let userShortcutsURL = rootURL.appendingPathComponent("shortcuts.user.json")
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
-        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+        try Data(#"{"toggleHotkey":"Option+Space"}"#.utf8).write(to: settingsURL)
         try Data("[]".utf8).write(to: userShortcutsURL)
 
         let settingsWatcher = UserOverrideWatcher()
@@ -452,7 +611,7 @@ final class UserOverrideWatcherIntegrationTests: XCTestCase {
         let firstURL = rootURL.appendingPathComponent("settings.json")
         let secondURL = rootURL.appendingPathComponent("shortcuts.user.json")
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
-        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: firstURL)
+        try Data(#"{"toggleHotkey":"Option+Space"}"#.utf8).write(to: firstURL)
         try Data("[]".utf8).write(to: secondURL)
 
         let watcher = UserOverrideWatcher()
@@ -490,7 +649,7 @@ final class UserOverrideWatcherIntegrationTests: XCTestCase {
         )
         let settingsURL = rootURL.appendingPathComponent("settings.json")
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
-        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: settingsURL)
+        try Data(#"{"toggleHotkey":"Option+Space"}"#.utf8).write(to: settingsURL)
 
         let watcher = UserOverrideWatcher()
         let callbackShouldStayQuiet = expectation(description: "callback should stay quiet after stop")
@@ -515,7 +674,7 @@ final class UserOverrideWatcherIntegrationTests: XCTestCase {
         let firstURL = rootURL.appendingPathComponent("settings.json")
         let secondURL = rootURL.appendingPathComponent("shortcuts.user.json")
         try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
-        try Data(#"{"toggleHotkey":"Control+Space"}"#.utf8).write(to: firstURL)
+        try Data(#"{"toggleHotkey":"Option+Space"}"#.utf8).write(to: firstURL)
         try Data("[]".utf8).write(to: secondURL)
 
         let watcher = UserOverrideWatcher()
@@ -556,6 +715,53 @@ final class UserOverrideWatcherIntegrationTests: XCTestCase {
 
 }
 
+@MainActor
+final class CarbonHotkeyRoutingStateTests: XCTestCase {
+    func test_unknown_hotkey_id_returns_event_not_handled() {
+        let routingState = CarbonHotkeyRoutingState()
+        routingState.installHandler { _ in }
+
+        let status = routingState.handleEvent(hotkeyID: 999)
+
+        XCTAssertEqual(status, OSStatus(eventNotHandledErr))
+    }
+
+    func test_known_hotkey_id_invokes_handler_and_returns_no_err() {
+        let routingState = CarbonHotkeyRoutingState()
+        let expectation = expectation(description: "hotkey handler invoked")
+        routingState.installHandler { hotkeyString in
+            XCTAssertEqual(hotkeyString, "Control+Shift+Space")
+            expectation.fulfill()
+        }
+        routingState.store(hotkeyString: "Control+Shift+Space", for: 42)
+
+        let status = routingState.handleEvent(hotkeyID: 42)
+
+        XCTAssertEqual(status, noErr)
+        wait(for: [expectation], timeout: 1.0)
+    }
+
+    func test_unknown_id_does_not_block_another_router_from_handling_same_event() {
+        let firstRouter = CarbonHotkeyRoutingState()
+        let secondRouter = CarbonHotkeyRoutingState()
+        var deliveredHotkey: String?
+        firstRouter.installHandler { hotkeyString in
+            deliveredHotkey = hotkeyString
+        }
+        firstRouter.store(hotkeyString: "Control+Shift+Space", for: 1)
+        secondRouter.installHandler { _ in
+            XCTFail("second router should not handle the first router's hotkey")
+        }
+
+        let firstStatus = secondRouter.handleEvent(hotkeyID: 1)
+        let secondStatus = firstRouter.handleEvent(hotkeyID: 1)
+
+        XCTAssertEqual(firstStatus, OSStatus(eventNotHandledErr))
+        XCTAssertEqual(secondStatus, noErr)
+        XCTAssertEqual(deliveredHotkey, "Control+Shift+Space")
+    }
+}
+
 private final class FileBackedAppSettingsProvider: AppSettingsProviding {
     private let url: URL
 
@@ -568,6 +774,24 @@ private final class FileBackedAppSettingsProvider: AppSettingsProviding {
     }
 
     func load() throws -> AppSettings {
+        let settings = try loadUnvalidated()
+
+        do {
+            _ = try settings.validatedToggleHotkey()
+            _ = try settings.validatedQuickActionsHotkey()
+        } catch let validationError as AppSettingsValidationError {
+            switch validationError {
+            case .invalidToggleHotkey(let value):
+                throw AppSettingsStoreError.invalidToggleHotkey(value)
+            case .invalidQuickActionsHotkey(let value):
+                throw AppSettingsStoreError.invalidQuickActionsHotkey(value)
+            }
+        }
+
+        return settings
+    }
+
+    func loadUnvalidated() throws -> AppSettings {
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -579,22 +803,11 @@ private final class FileBackedAppSettingsProvider: AppSettingsProviding {
 
         let settings: AppSettings
         do {
-            settings = try JSONDecoder().decode(AppSettings.self, from: data)
+            return try JSONDecoder().decode(AppSettings.self, from: data)
         } catch {
             throw AppSettingsStoreError.invalidJSON(
                 "invalid JSON in \(url.path): \(error.localizedDescription)"
             )
         }
-
-        do {
-            _ = try settings.validatedToggleHotkey()
-        } catch let validationError as AppSettingsValidationError {
-            switch validationError {
-            case .invalidToggleHotkey(let value):
-                throw AppSettingsStoreError.invalidToggleHotkey(value)
-            }
-        }
-
-        return settings
     }
 }

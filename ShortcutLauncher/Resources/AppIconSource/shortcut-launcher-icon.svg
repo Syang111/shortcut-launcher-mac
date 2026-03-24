@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title desc">
+  <title>ShortcutLauncher App Icon Source</title>
+  <desc>Rounded square app icon draft with a spotlight beam and shortcut key characters.</desc>
+
+  <defs>
+    <linearGradient id="bgGradient" x1="128" y1="96" x2="896" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#11243f"/>
+      <stop offset="0.58" stop-color="#0c1830"/>
+      <stop offset="1" stop-color="#08101f"/>
+    </linearGradient>
+
+    <radialGradient id="haloGradient" cx="0" cy="0" r="1" gradientTransform="translate(256 224) rotate(25) scale(360 360)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff4b0" stop-opacity="0.95"/>
+      <stop offset="0.3" stop-color="#ffe37a" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#ffe37a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="beamGradient" x1="240" y1="176" x2="640" y2="720" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff7c5" stop-opacity="0.92"/>
+      <stop offset="0.45" stop-color="#ffd75a" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffd75a" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="keyTopGradient" x1="474" y1="458" x2="768" y2="792" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbe8ff"/>
+    </linearGradient>
+
+    <linearGradient id="keySideGradient" x1="468" y1="518" x2="756" y2="842" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b8caeb"/>
+      <stop offset="1" stop-color="#8da5cc"/>
+    </linearGradient>
+
+    <linearGradient id="accentStroke" x1="500" y1="446" x2="780" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff7cb"/>
+      <stop offset="1" stop-color="#ffe079"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#020611" flood-opacity="0.42"/>
+    </filter>
+
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <rect x="64" y="64" width="896" height="896" rx="224" fill="url(#bgGradient)"/>
+
+  <circle cx="260" cy="224" r="344" fill="url(#haloGradient)"/>
+
+  <path
+    d="M220 150 L604 470 C642 501 662 553 658 606 L648 718 L314 442 C246 386 206 307 204 219 Z"
+    fill="url(#beamGradient)"
+  />
+
+  <circle cx="598" cy="610" r="102" fill="#ffe383" fill-opacity="0.18" filter="url(#glow)"/>
+
+  <g filter="url(#shadow)">
+    <path d="M430 500 h312 a54 54 0 0 1 54 54 v146 a72 72 0 0 1 -72 72 h-254 a58 58 0 0 1 -58 -58 z" fill="url(#keySideGradient)"/>
+    <rect x="430" y="456" width="336" height="268" rx="68" fill="url(#keyTopGradient)" stroke="url(#accentStroke)" stroke-width="12"/>
+    <rect x="476" y="502" width="244" height="176" rx="44" fill="#eef4ff" fill-opacity="0.72"/>
+    <text x="598" y="629" text-anchor="middle" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-size="180" font-weight="700" fill="#16243f">K</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <path d="M282 594 h126 a34 34 0 0 1 34 34 v72 a44 44 0 0 1 -44 44 h-108 a32 32 0 0 1 -32 -32 z" fill="#a8bad8"/>
+    <rect x="282" y="566" width="144" height="132" rx="36" fill="#f6f9ff" stroke="#dce7fb" stroke-width="8"/>
+    <text x="354" y="654" text-anchor="middle" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-size="84" font-weight="700" fill="#233759">+</text>
+  </g>
+
+  <path d="M444 628 C474 610 506 600 536 598" fill="none" stroke="#ffe58b" stroke-width="18" stroke-linecap="round" opacity="0.82"/>
+  <path d="M248 186 L308 220" fill="none" stroke="#fff6c5" stroke-width="20" stroke-linecap="round" opacity="0.95"/>
+  <path d="M220 248 L304 272" fill="none" stroke="#fff1ab" stroke-width="16" stroke-linecap="round" opacity="0.88"/>
+  <path d="M212 318 L274 314" fill="none" stroke="#ffe27f" stroke-width="14" stroke-linecap="round" opacity="0.8"/>
+</svg>

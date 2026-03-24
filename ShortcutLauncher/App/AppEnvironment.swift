@@ -11,11 +11,13 @@ final class AppEnvironment: ObservableObject {
     private let menuBarController: MenuBarController
     private let searchPanelController: SearchPanelControlling
     private let hotkeyManager: HotkeyManager
+    private let quickActionsHotkeyManager: HotkeyManager
     private let userOverrideWatcher: FileWatching
     private let settingsWatcher: FileWatching
     private let fileManager: FileManager
     private let urlOpener: @MainActor (URL) -> Bool
     private let alertPresenter: @MainActor (String, String) -> Void
+    private var quickActionsPanelController: QuickActionsPanelControlling?
 
     init(
         diagnosticsStore: DiagnosticsStore? = nil,
@@ -25,6 +27,8 @@ final class AppEnvironment: ObservableObject {
         menuBarController: MenuBarController? = nil,
         searchPanelController: SearchPanelControlling? = nil,
         hotkeyManager: HotkeyManager? = nil,
+        quickActionsPanelController: QuickActionsPanelControlling? = nil,
+        quickActionsHotkeyManager: HotkeyManager? = nil,
         userOverrideWatcher: FileWatching = UserOverrideWatcher(),
         settingsWatcher: FileWatching = UserOverrideWatcher(),
         fileManager: FileManager = .default,
@@ -37,7 +41,11 @@ final class AppEnvironment: ObservableObject {
         self.diagnosticsStore = resolvedDiagnosticsStore
         self.searchViewModel = resolvedSearchViewModel
 
-        let resolvedSearchPanelController = searchPanelController ?? SearchPanelController(viewModel: resolvedSearchViewModel)
+        let resolvedSearchPanelController = searchPanelController
+            ?? SearchPanelController(
+                viewModel: resolvedSearchViewModel,
+                diagnosticsStore: resolvedDiagnosticsStore
+            )
         let resolvedReloadCoordinator: SearchIndexReloadCoordinating
         if let reloadCoordinator {
             resolvedReloadCoordinator = reloadCoordinator
@@ -51,6 +59,9 @@ final class AppEnvironment: ObservableObject {
         self.menuBarController = menuBarController ?? MenuBarController()
         self.searchPanelController = resolvedSearchPanelController
         self.hotkeyManager = hotkeyManager ?? HotkeyManager(diagnosticsStore: resolvedDiagnosticsStore)
+        self.quickActionsPanelController = quickActionsPanelController
+        self.quickActionsHotkeyManager = quickActionsHotkeyManager
+            ?? HotkeyManager(diagnosticsStore: resolvedDiagnosticsStore)
         self.userOverrideWatcher = userOverrideWatcher
         self.settingsWatcher = settingsWatcher
         self.fileManager = fileManager
@@ -59,19 +70,27 @@ final class AppEnvironment: ObservableObject {
     }
 
     func start() {
+        let actionHandlers = makeActionHandlers()
+
         menuBarController.makeStatusItem(
-            open: { [weak self] in
-                _ = self?.searchPanelController.toggle()
-            },
-            openUserShortcuts: { [weak self] in
-                self?.openUserShortcutsFileFromMenu()
-            },
-            openSettingsFile: { [weak self] in
-                self?.openSettingsFileFromMenu()
-            },
-            diagnostics: { [weak self] in
-                self?.presentDiagnosticsAlert()
-            }
+            open: actionHandlers.open,
+            openUserShortcuts: actionHandlers.openUserShortcuts,
+            openSettingsFile: actionHandlers.openSettingsFile,
+            diagnostics: actionHandlers.diagnostics
+        )
+        quickActionsPanelController = quickActionsPanelController ?? QuickActionsPanelController(
+            viewModel: QuickActionsViewModel(
+                actions: menuBarController.makeQuickActionsForTesting(
+                    open: actionHandlers.open,
+                    openUserShortcuts: actionHandlers.openUserShortcuts,
+                    openSettingsFile: actionHandlers.openSettingsFile,
+                    diagnostics: actionHandlers.diagnostics,
+                    quit: actionHandlers.quit
+                ),
+                onDismiss: { [weak self] in
+                    _ = self?.quickActionsPanelController?.toggle()
+                }
+            )
         )
 
         do {
@@ -127,10 +146,10 @@ final class AppEnvironment: ObservableObject {
         loadFailureLabel: String,
         shouldFallbackOnLoadFailure: Bool
     ) throws {
-        let preferredHotkey: String
+        let settings: AppSettings
 
         do {
-            preferredHotkey = try appSettingsStore.load().toggleHotkey
+            settings = try appSettingsStore.loadUnvalidated()
         } catch {
             diagnosticsStore.record(
                 DiagnosticEntry(level: .error, message: "\(loadFailureLabel): \(error.localizedDescription)")
@@ -140,19 +159,38 @@ final class AppEnvironment: ObservableObject {
                 return
             }
 
-            try registerHotkey(preferredHotkey: AppSettings.fallbackToggleHotkey)
+            try registerSearchHotkey(preferredHotkey: AppSettings.default.toggleHotkey)
+            try registerQuickActionsHotkey(preferredHotkey: AppSettings.default.quickActionsHotkey)
             return
         }
 
-        try registerHotkey(preferredHotkey: preferredHotkey)
+        try registerSearchHotkey(preferredHotkey: settings.toggleHotkey)
+        try registerQuickActionsHotkey(preferredHotkey: settings.quickActionsHotkey)
     }
 
-    private func registerHotkey(preferredHotkey: String) throws {
+    private func registerSearchHotkey(preferredHotkey: String) throws {
         let outcome = try hotkeyManager.registerToggle(
             preferredHotkey: preferredHotkey,
             fallbackHotkey: AppSettings.fallbackToggleHotkey
         ) { [weak self] in
-            self?.searchPanelController.toggle() ?? false
+            guard let self else {
+                return false
+            }
+
+            self.diagnosticsStore.record(
+                DiagnosticEntry(
+                    level: .info,
+                    message: "search hotkey callback fired for \(preferredHotkey)"
+                )
+            )
+            let isVisible = self.searchPanelController.toggle()
+            self.diagnosticsStore.record(
+                DiagnosticEntry(
+                    level: .info,
+                    message: "search panel toggle result: \(isVisible ? "shown" : "hidden")"
+                )
+            )
+            return isVisible
         }
 
         guard outcome.activeHotkey == nil else {
@@ -165,6 +203,44 @@ final class AppEnvironment: ObservableObject {
             message: attemptedHotkeys.isEmpty
                 ? "No global hotkey is active."
                 : "No global hotkey is active. Attempts: \(attemptedHotkeys)"
+        )
+    }
+
+    private func registerQuickActionsHotkey(preferredHotkey: String) throws {
+        let outcome = try quickActionsHotkeyManager.registerToggle(
+            preferredHotkey: preferredHotkey,
+            fallbackHotkey: AppSettings.fallbackQuickActionsHotkey
+        ) { [weak self] in
+            guard let self else {
+                return false
+            }
+
+            self.diagnosticsStore.record(
+                DiagnosticEntry(
+                    level: .info,
+                    message: "quick actions hotkey callback fired for \(preferredHotkey)"
+                )
+            )
+            let isVisible = self.quickActionsPanelController?.toggle() ?? false
+            self.diagnosticsStore.record(
+                DiagnosticEntry(
+                    level: .info,
+                    message: "quick actions panel toggle result: \(isVisible ? "shown" : "hidden")"
+                )
+            )
+            return isVisible
+        }
+
+        guard outcome.activeHotkey == nil else {
+            return
+        }
+
+        let attemptedHotkeys = outcome.attemptedHotkeys.joined(separator: ", ")
+        presentAlert(
+            title: "Quick Actions Hotkey Unavailable",
+            message: attemptedHotkeys.isEmpty
+                ? "No quick actions hotkey is active."
+                : "No quick actions hotkey is active. Attempts: \(attemptedHotkeys)"
         )
     }
 
@@ -209,10 +285,15 @@ final class AppEnvironment: ObservableObject {
 
     private func openSettingsFileFromMenu() {
         do {
-            let settingsURL = try ensureFileExists(
-                at: appSettingsStore.settingsURL(),
-                defaultContents: try JSONEncoder().encode(AppSettings.default)
-            )
+            let settingsURL: URL
+            if let concreteStore = appSettingsStore as? AppSettingsStore {
+                settingsURL = try concreteStore.ensureSettingsFileExists()
+            } else {
+                settingsURL = try ensureFileExists(
+                    at: appSettingsStore.settingsURL(),
+                    defaultContents: try JSONEncoder().encode(AppSettings.default)
+                )
+            }
             guard urlOpener(settingsURL) else {
                 throw AppEnvironmentError.openFailed(settingsURL.path)
             }
@@ -306,6 +387,36 @@ final class AppEnvironment: ObservableObject {
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.runModal()
+    }
+}
+
+private struct AppActionHandlers {
+    let open: @MainActor () -> Void
+    let openUserShortcuts: @MainActor () -> Void
+    let openSettingsFile: @MainActor () -> Void
+    let diagnostics: @MainActor () -> Void
+    let quit: @MainActor () -> Void
+}
+
+private extension AppEnvironment {
+    func makeActionHandlers() -> AppActionHandlers {
+        AppActionHandlers(
+            open: { [weak self] in
+                _ = self?.searchPanelController.toggle()
+            },
+            openUserShortcuts: { [weak self] in
+                self?.openUserShortcutsFileFromMenu()
+            },
+            openSettingsFile: { [weak self] in
+                self?.openSettingsFileFromMenu()
+            },
+            diagnostics: { [weak self] in
+                self?.presentDiagnosticsAlert()
+            },
+            quit: {
+                NSApp.terminate(nil)
+            }
+        )
     }
 }
 

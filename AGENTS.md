@@ -2,7 +2,7 @@
 
 ## Mission / MVP
 
-Build and maintain a native macOS shortcut lookup app that opens with `Control + Space` by default, seeds a user shortcut file from bundled data on first run, then searches only the user file at runtime. MVP is query-and-read only: no in-app editing, no `Return` action, no foreground-app-aware ranking yet.
+Build and maintain a native macOS shortcut lookup app that opens search with `Control + Space` by default, exposes a fallback `Quick Actions` panel with `Control + Option + Space`, seeds a user shortcut file from bundled data on first run, then searches only the user file at runtime. MVP is query-and-read only: no in-app editing, no result execution on `Return`, no foreground-app-aware ranking yet.
 
 ## Codebase Map
 
@@ -37,9 +37,10 @@ Build and maintain a native macOS shortcut lookup app that opens with `Control +
 ## Manual Acceptance Entry Points
 
 - Launch app, then verify `Control + Space` toggles the floating panel and `Esc` dismisses it.
+- Verify `Control + Option + Space` opens the fallback `Quick Actions` panel and arrow keys / `Return` / `Esc` work there.
 - Query flow: non-empty query auto-selects first result; empty query shows no results; arrow keys do nothing with no results.
 - Menu bar fallback: `Open Search`, `Open User Shortcuts`, `Open Settings File`, `Diagnostics`, `Quit`.
-- Hotkey settings: edit `~/Library/Application Support/shortcut-launcher/settings.json` and confirm valid hotkey changes reload immediately; invalid values preserve the previous working hotkey.
+- Hotkey settings: edit `~/Library/Application Support/shortcut-launcher/settings.json` and confirm valid `toggleHotkey` / `quickActionsHotkey` changes reload immediately; invalid values preserve the previous working hotkey.
 - User shortcut flow: edit `~/Library/Application Support/shortcut-launcher/shortcuts.user.json` and confirm runtime search reflects only that file, keeps last valid data on invalid JSON, removes seeded records when you delete them from the file, and recreates a seeded file when the whole file is deleted.
 
 ## Canonical Docs
@@ -54,4 +55,5 @@ Build and maintain a native macOS shortcut lookup app that opens with `Control +
 - Existing user files are preserved as-is across upgrades; new builtin shortcuts are not backfilled automatically.
 - Search is fully in-memory and currently context-free: no foreground-app prioritization in MVP.
 - Panel dismissal resets query/results/selection each time; `Return` is intentionally a no-op.
-- Hotkey failure should still leave the app usable through the menu bar fallback, with diagnostics recorded.
+- `Quick Actions` should expose the same operational entry points as the menu bar so users can still reach settings/user files when the menu bar icon is hidden.
+- Hotkey failure should still leave the app usable through the menu bar or `Quick Actions` fallback, with diagnostics recorded.

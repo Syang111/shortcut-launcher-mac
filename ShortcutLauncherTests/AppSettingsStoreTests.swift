@@ -34,22 +34,26 @@ final class AppSettingsStoreTests: XCTestCase {
         )
     }
 
-    func test_missing_settings_falls_back_to_control_space() throws {
+    func test_missing_settings_falls_back_to_option_space() throws {
         let store = makeStore()
 
         let settings = try store.load()
 
-        XCTAssertEqual(settings.toggleHotkey, "Control+Space")
+        XCTAssertEqual(settings.toggleHotkey, "Option+Space")
+        XCTAssertEqual(settings.quickActionsHotkey, "Control+Option+Space")
     }
 
     func test_load_reads_existing_non_default_settings() throws {
         let store = makeStore()
         let url = store.settingsURL()
-        try write(#"{"toggleHotkey":"Option+Escape"}"#, to: url)
+        try write(#"{"toggleHotkey":"Option+Escape","quickActionsHotkey":"Command+Shift+K"}"#, to: url)
 
         let settings = try store.load()
 
-        XCTAssertEqual(settings, AppSettings(toggleHotkey: "Option+Escape"))
+        XCTAssertEqual(
+            settings,
+            AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Command+Shift+K")
+        )
     }
 
     func test_load_migrates_legacy_settings_path_to_new_path() throws {
@@ -58,11 +62,14 @@ final class AppSettingsStoreTests: XCTestCase {
             .appendingPathComponent(bundleIdentifier, isDirectory: true)
             .appendingPathComponent("settings.json", isDirectory: false)
         let expectedURL = store.settingsURL()
-        try write(#"{"toggleHotkey":"Option+Escape"}"#, to: legacyURL)
+        try write(#"{"toggleHotkey":"Option+Escape","quickActionsHotkey":"Command+Shift+K"}"#, to: legacyURL)
 
         let settings = try store.load()
 
-        XCTAssertEqual(settings, AppSettings(toggleHotkey: "Option+Escape"))
+        XCTAssertEqual(
+            settings,
+            AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Command+Shift+K")
+        )
         XCTAssertTrue(fileManager.fileExists(atPath: expectedURL.path))
     }
 
@@ -91,6 +98,19 @@ final class AppSettingsStoreTests: XCTestCase {
             XCTAssertEqual(
                 error as? AppSettingsStoreError,
                 .invalidToggleHotkey("Control++Space")
+            )
+        }
+    }
+
+    func test_invalid_quick_actions_hotkey_throws_invalid_quick_actions_hotkey_error() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"Control+Space","quickActionsHotkey":"Control++Option+Space"}"#, to: url)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual(
+                error as? AppSettingsStoreError,
+                .invalidQuickActionsHotkey("Control++Option+Space")
             )
         }
     }
@@ -124,16 +144,28 @@ final class AppSettingsStoreTests: XCTestCase {
         }
     }
 
-    func test_toggle_hotkey_validation_accepts_control_space() throws {
-        let settings = AppSettings(toggleHotkey: "Control+Space")
+    func test_toggle_hotkey_validation_accepts_option_space() throws {
+        let settings = AppSettings.default
 
-        XCTAssertEqual(try settings.validatedToggleHotkey().displayString, "⌃Space")
+        XCTAssertEqual(try settings.validatedToggleHotkey().displayString, "⌥Space")
     }
 
     func test_toggle_hotkey_validation_rejects_malformed_value() {
-        let settings = AppSettings(toggleHotkey: "Control++Space")
+        let settings = AppSettings(toggleHotkey: "Control++Space", quickActionsHotkey: "Control+Option+Space")
 
         XCTAssertThrowsError(try settings.validatedToggleHotkey())
+    }
+
+    func test_quick_actions_hotkey_validation_accepts_control_option_space() throws {
+        let settings = AppSettings.default
+
+        XCTAssertEqual(try settings.validatedQuickActionsHotkey().displayString, "⌃⌥Space")
+    }
+
+    func test_quick_actions_hotkey_validation_rejects_malformed_value() {
+        let settings = AppSettings(toggleHotkey: "Control+Space", quickActionsHotkey: "Control++Option+Space")
+
+        XCTAssertThrowsError(try settings.validatedQuickActionsHotkey())
     }
 
     func test_creating_settings_file_writes_exact_default_json() throws {
@@ -141,22 +173,37 @@ final class AppSettingsStoreTests: XCTestCase {
 
         let url = try store.ensureSettingsFileExists()
         let data = try Data(contentsOf: url)
-        let rawJSON = String(decoding: data, as: UTF8.self)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: data)
 
-        XCTAssertEqual(rawJSON, #"{"toggleHotkey":"Control+Space"}"#)
+        XCTAssertEqual(settings, .default)
     }
 
     func test_ensure_settings_file_exists_does_not_overwrite_existing_settings() throws {
         let store = makeStore()
         let url = store.settingsURL()
+        try write(#"{"toggleHotkey":"Option+Escape","quickActionsHotkey":"Command+Shift+K"}"#, to: url)
+
+        let ensuredURL = try store.ensureSettingsFileExists()
+        let settings = try store.load()
+
+        XCTAssertEqual(ensuredURL, url)
+        XCTAssertEqual(
+            settings,
+            AppSettings(toggleHotkey: "Option+Escape", quickActionsHotkey: "Command+Shift+K")
+        )
+    }
+
+    func test_ensure_settings_file_exists_backfills_missing_quick_actions_hotkey() throws {
+        let store = makeStore()
+        let url = store.settingsURL()
         try write(#"{"toggleHotkey":"Option+Escape"}"#, to: url)
 
         let ensuredURL = try store.ensureSettingsFileExists()
-        let data = try Data(contentsOf: url)
-        let rawJSON = String(decoding: data, as: UTF8.self)
+        let settings = try store.load()
 
         XCTAssertEqual(ensuredURL, url)
-        XCTAssertEqual(rawJSON, #"{"toggleHotkey":"Option+Escape"}"#)
+        XCTAssertEqual(settings.toggleHotkey, "Option+Escape")
+        XCTAssertEqual(settings.quickActionsHotkey, "Control+Option+Space")
     }
 
     @MainActor

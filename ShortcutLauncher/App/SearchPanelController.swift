@@ -15,6 +15,7 @@ private final class SpotlightPanel: NSPanel {
 @MainActor
 final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelControlling {
     private let viewModel: SearchViewModel
+    private let diagnosticsStore: DiagnosticsStore?
     private var hostingController: NSHostingController<SearchView>?
     private lazy var panel: NSPanel = makePanel()
     private weak var previousFrontmostApp: NSRunningApplication?
@@ -22,8 +23,9 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
     private var didUserMovePanelThisSession = false
     private var isUpdatingPanelFrame = false
 
-    init(viewModel: SearchViewModel) {
+    init(viewModel: SearchViewModel, diagnosticsStore: DiagnosticsStore? = nil) {
         self.viewModel = viewModel
+        self.diagnosticsStore = diagnosticsStore
         super.init()
     }
 
@@ -39,6 +41,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
     }
 
     func show() {
+        recordDiagnostic("search panel show requested")
         capturePreviousFrontmostApp()
         viewModel.resetForDismiss()
         currentPanelHeight = SearchViewPresentation.compactPanelHeight
@@ -48,7 +51,9 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
 
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
+        panel.makeMain()
         focusSearchField()
+        recordDiagnostic("search panel became visible")
     }
 
     func hide() {
@@ -58,11 +63,13 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
             return
         }
 
+        recordDiagnostic("search panel hide requested")
         panel.orderOut(nil)
         viewModel.resetForDismiss()
         currentPanelHeight = SearchViewPresentation.compactPanelHeight
         didUserMovePanelThisSession = false
         restorePreviousFrontmostApp()
+        recordDiagnostic("search panel hidden")
     }
 
     func handleEscape() {
@@ -82,6 +89,7 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        recordDiagnostic("search panel resigned key window")
         hide()
     }
 
@@ -259,6 +267,10 @@ final class SearchPanelController: NSObject, NSWindowDelegate, SearchPanelContro
     private func styleHostingView(_ view: NSView) {
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.clear.cgColor
+    }
+
+    private func recordDiagnostic(_ message: String) {
+        diagnosticsStore?.record(DiagnosticEntry(level: .info, message: message))
     }
 
     private func focusSearchField(retriesRemaining: Int = 4) {

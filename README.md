@@ -1,9 +1,9 @@
 # ShortcutLauncher
 
-Spotlight 风格的 macOS 快捷键搜索器。  
+Spotlight 风格的 macOS 快捷键索引器。  
 
 你在开会时想截图，突然忘了是 `Shift+Command+4` 还是别的组合。
-按下 `Control+Space` 唤醒ShortcutLauncher，输入“截图”，马上看到结果，不需要切浏览器查教程，也不打断当前工作流。
+按下 `Option+Space` 唤醒 ShortcutLauncher，输入“截图”，马上看到结果，不需要切浏览器查教程，也不打断当前工作流。
 
 这就是 ShortcutLauncher 的目标: 把想不起来快捷键的中断成本降到最低。
 
@@ -16,7 +16,7 @@ Spotlight 风格的 macOS 快捷键搜索器。
 2. 双击打开 dmg。
 3. 把 `ShortcutLauncher.app` 拖到 `Applications`。
 4. 打开应用后，菜单栏会出现 `⌘` 图标。
-5. 按 `Control+Space` 呼出搜索框，输入 `copy` 或 `截图` 试试。
+5. 按 `Option+Space` 呼出搜索框，输入 `copy` 或 `截图` 试试。
 
 如果第一次打开被系统拦截:
 - Finder 里右键应用 -> `打开`
@@ -35,10 +35,22 @@ Spotlight 风格的 macOS 快捷键搜索器。
 
 ## 怎么用
 
-- 呼出: `Control+Space`
+- 呼出搜索: `Option+Space`
+- Quick Actions: `Control+Option+Space`
 - 关闭: `Esc`
 - 选中上一条/下一条: `↑` / `↓`
 - 也可点菜单栏 `⌘` -> `Open Search`
+
+打开搜索框后，光标会自动落在输入框里。
+打开 `Quick Actions` 后，焦点也会直接在面板里，可以马上用键盘操作。
+
+如果菜单栏图标被别的 App 挤掉了，可以按 `Control+Option+Space` 打开 `Quick Actions`。
+里面提供：
+- `Open Search`
+- `Open User Shortcuts`
+- `Open Settings File`
+- `Diagnostics`
+- `Quit`
 
 支持中英文混合搜索、模糊匹配、拼音/别名提示词匹配（通过 `hints`）。
 
@@ -56,14 +68,18 @@ Spotlight 风格的 macOS 快捷键搜索器。
 示例:
 
 ```json
-{"toggleHotkey":"Control+Space"}
+{
+  "toggleHotkey":"Option+Space",
+  "quickActionsHotkey":"Control+Option+Space"
+}
 ```
 
 说明:
 - `~` 代表当前登录用户的 Home 目录，不是作者电脑路径
 - 保存后通常会自动生效（不需要重启）
 - 配置无效时会保留上一次可用热键
-- 如果你从未改过设置，应用默认热键就是 `Control+Space`
+- 如果你从未改过设置，应用默认热键就是 `Option+Space`
+- `quickActionsHotkey` 用来呼出备用操作面板，默认是 `Control+Option+Space`
 
 ### 2) 添加你自己的快捷键
 
@@ -113,7 +129,7 @@ Spotlight 风格的 macOS 快捷键搜索器。
 
 - `Open Search`: 打开/关闭搜索框
 - `Open User Shortcuts`: 打开用户快捷键文件
-- `Open Settings File`: 打开设置文件（目前只有呼出热键）
+- `Open Settings File`: 打开设置文件（搜索热键和 Quick Actions 热键）
 - `Diagnostics`: 查看最近诊断信息
 - `Quit`: 退出应用
 
@@ -124,9 +140,10 @@ Spotlight 风格的 macOS 快捷键搜索器。
 - 检查 `settings.json` 的热键写法是否正确
 - 若热键和其他软件冲突，换一个组合键
 
-### 文档里的路径是作者电脑路径吗？
-不是。文档使用的是通用写法 `~/...`，其中 `~` 会自动指向每位用户自己的主目录。
-例如用户 `alice` 的实际路径会是 `/Users/alice/...`。
+### 菜单栏图标太多，看不到 ShortcutLauncher 怎么办？
+- 先按 `Option+Space` 直接打开搜索
+- 如果你需要打开设置文件或用户快捷键文件，按 `Control+Option+Space` 打开 `Quick Actions`
+- 也可以用 Spotlight 搜索并重新打开 `ShortcutLauncher`
 
 
 ### 内置数据够不够？

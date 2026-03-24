@@ -3,16 +3,21 @@ import Foundation
 protocol AppSettingsProviding {
     func settingsURL() -> URL
     func load() throws -> AppSettings
+    func loadUnvalidated() throws -> AppSettings
 }
 
 enum AppSettingsStoreError: Error, Equatable, LocalizedError {
     case invalidJSON(String)
     case invalidToggleHotkey(String)
+    case invalidQuickActionsHotkey(String)
     case readFailed(String)
 
     var errorDescription: String? {
         switch self {
-        case .invalidJSON(let message), .invalidToggleHotkey(let message), .readFailed(let message):
+        case .invalidJSON(let message),
+             .invalidToggleHotkey(let message),
+             .invalidQuickActionsHotkey(let message),
+             .readFailed(let message):
             return message
         }
     }
@@ -39,6 +44,24 @@ struct AppSettingsStore: AppSettingsProviding {
     }
 
     func load() throws -> AppSettings {
+        let settings = try loadUnvalidated()
+
+        do {
+            _ = try settings.validatedToggleHotkey()
+            _ = try settings.validatedQuickActionsHotkey()
+        } catch let error as AppSettingsValidationError {
+            switch error {
+            case .invalidToggleHotkey(let value):
+                throw AppSettingsStoreError.invalidToggleHotkey(value)
+            case .invalidQuickActionsHotkey(let value):
+                throw AppSettingsStoreError.invalidQuickActionsHotkey(value)
+            }
+        }
+
+        return settings
+    }
+
+    func loadUnvalidated() throws -> AppSettings {
         let url = settingsURL()
         try migrateLegacySettingsFileIfNeeded(to: url)
         guard fileManager.fileExists(atPath: url.path) else {
@@ -54,35 +77,30 @@ struct AppSettingsStore: AppSettingsProviding {
             )
         }
 
-        let settings: AppSettings
         do {
-            settings = try JSONDecoder().decode(AppSettings.self, from: data)
+            return try JSONDecoder().decode(AppSettings.self, from: data)
         } catch {
             throw AppSettingsStoreError.invalidJSON(
                 "invalid JSON in \(url.path): \(error.localizedDescription)"
             )
         }
-
-        do {
-            _ = try settings.validatedToggleHotkey()
-        } catch let error as AppSettingsValidationError {
-            switch error {
-            case .invalidToggleHotkey(let value):
-                throw AppSettingsStoreError.invalidToggleHotkey(value)
-            }
-        }
-
-        return settings
     }
 
     func ensureSettingsFileExists() throws -> URL {
-        let data = try JSONEncoder().encode(AppSettings.default)
         let url = settingsURL()
         try migrateLegacySettingsFileIfNeeded(to: url)
         let directoryURL = url.deletingLastPathComponent()
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
-        if !fileManager.fileExists(atPath: url.path) {
+        if fileManager.fileExists(atPath: url.path) {
+            let canonicalData = try JSONEncoder().encode(try loadUnvalidated())
+            let existingData = try Data(contentsOf: url)
+
+            if existingData != canonicalData {
+                try canonicalData.write(to: url, options: .atomic)
+            }
+        } else {
+            let data = try JSONEncoder().encode(AppSettings.default)
             try data.write(to: url, options: .atomic)
         }
 
