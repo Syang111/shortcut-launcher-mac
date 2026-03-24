@@ -1,10 +1,605 @@
 [
   {
-    "id": "finder.copy",
-    "app": "Finder",
-    "bundleID": "com.apple.finder",
+    "action": "New Window",
+    "app": "Ghostty",
+    "hints": [
+      "new window",
+      "open window",
+      "terminal window",
+      "cmd n",
+      "新建窗口",
+      "打开窗口",
+      "终端窗口"
+    ],
+    "shortcut": "Command+N",
+    "id": "builtin.ghostty-new-window-command-n-1"
+  },
+  {
+    "action": "New Tab",
+    "app": "Ghostty",
+    "hints": [
+      "new tab",
+      "open tab",
+      "terminal tab",
+      "cmd t",
+      "新建标签页",
+      "新标签页",
+      "终端标签页"
+    ],
+    "shortcut": "Command+T",
+    "id": "builtin.ghostty-new-tab-command-t-2"
+  },
+  {
+    "action": "Close Surface",
+    "app": "Ghostty",
+    "hints": [
+      "close surface",
+      "close current surface",
+      "close terminal",
+      "cmd w",
+      "关闭当前终端",
+      "关闭当前面板",
+      "关闭当前界面"
+    ],
+    "shortcut": "Command+W",
+    "id": "builtin.ghostty-close-surface-command-w-3"
+  },
+  {
+    "action": "Close Tab",
+    "app": "Ghostty",
+    "hints": [
+      "close tab",
+      "close current tab",
+      "cmd opt w",
+      "关闭标签页",
+      "关闭当前标签页"
+    ],
+    "shortcut": "Option+Command+W",
+    "id": "builtin.ghostty-close-tab-option-command-w-4"
+  },
+  {
+    "action": "Close Window",
+    "app": "Ghostty",
+    "hints": [
+      "close window",
+      "close terminal window",
+      "cmd shift w",
+      "关闭窗口",
+      "关闭终端窗口"
+    ],
+    "shortcut": "Command+Shift+W",
+    "id": "builtin.ghostty-close-window-command-shift-w-5"
+  },
+  {
+    "action": "Next Tab",
+    "app": "Ghostty",
+    "hints": [
+      "next tab",
+      "switch tab right",
+      "cmd shift ]",
+      "下一个标签页",
+      "切换到下一个标签页"
+    ],
+    "shortcut": "Command+Shift+]",
+    "id": "builtin.ghostty-next-tab-command-shift-6"
+  },
+  {
+    "action": "Previous Tab",
+    "app": "Ghostty",
+    "hints": [
+      "previous tab",
+      "switch tab left",
+      "cmd shift [",
+      "上一个标签页",
+      "切换到上一个标签页"
+    ],
+    "shortcut": "Command+Shift+[",
+    "id": "builtin.ghostty-previous-tab-command-shift-7"
+  },
+  {
+    "action": "Find",
+    "app": "Ghostty",
+    "hints": [
+      "find",
+      "search",
+      "find in terminal",
+      "cmd f",
+      "查找",
+      "搜索",
+      "终端查找"
+    ],
+    "shortcut": "Command+F",
+    "id": "builtin.ghostty-find-command-f-8"
+  },
+  {
     "action": "Copy",
+    "app": "Ghostty",
+    "hints": [
+      "copy",
+      "copy selection",
+      "copy text",
+      "cmd c",
+      "复制",
+      "复制所选内容",
+      "复制文本"
+    ],
     "shortcut": "Command+C",
-    "tokens": ["copy item", "cmd c"]
+    "id": "builtin.ghostty-copy-command-c-9"
+  },
+  {
+    "action": "Paste",
+    "app": "Ghostty",
+    "hints": [
+      "paste",
+      "paste text",
+      "cmd v",
+      "粘贴",
+      "粘贴文本"
+    ],
+    "shortcut": "Command+V",
+    "id": "builtin.ghostty-paste-command-v-10"
+  },
+  {
+    "action": "Open Spotlight",
+    "app": "macOS",
+    "hints": [
+      "spotlight",
+      "search mac",
+      "open spotlight",
+      "cmd space",
+      "聚焦搜索",
+      "打开聚焦",
+      "系统搜索"
+    ],
+    "shortcut": "Command+Space",
+    "id": "builtin.macos-open-spotlight-command-space-11"
+  },
+  {
+    "action": "Force Quit",
+    "app": "macOS",
+    "hints": [
+      "force quit",
+      "force close app",
+      "cmd opt esc",
+      "强制退出",
+      "强制关闭应用"
+    ],
+    "shortcut": "Option+Command+Escape",
+    "id": "builtin.macos-force-quit-option-command-escape-12"
+  },
+  {
+    "action": "Emoji Picker",
+    "app": "macOS",
+    "hints": [
+      "emoji picker",
+      "emoji panel",
+      "symbols",
+      "ctrl cmd space",
+      "表情符号",
+      "表情选择器",
+      "符号面板"
+    ],
+    "shortcut": "Control+Command+Space",
+    "id": "builtin.macos-emoji-picker-control-command-space-13"
+  },
+  {
+    "action": "Hide App",
+    "app": "macOS",
+    "hints": [
+      "hide app",
+      "hide current app",
+      "cmd h",
+      "隐藏应用",
+      "隐藏当前应用"
+    ],
+    "shortcut": "Command+H",
+    "id": "builtin.macos-hide-app-command-h-14"
+  },
+  {
+    "action": "Hide Others",
+    "app": "macOS",
+    "hints": [
+      "hide others",
+      "hide other apps",
+      "cmd opt h",
+      "隐藏其他应用",
+      "隐藏其他窗口"
+    ],
+    "shortcut": "Option+Command+H",
+    "id": "builtin.macos-hide-others-option-command-h-15"
+  },
+  {
+    "action": "Switch Apps",
+    "app": "macOS",
+    "hints": [
+      "switch apps",
+      "next app",
+      "app switcher",
+      "cmd tab",
+      "切换应用",
+      "下一个应用",
+      "应用切换器"
+    ],
+    "shortcut": "Command+Tab",
+    "id": "builtin.macos-switch-apps-command-tab-16"
+  },
+  {
+    "action": "Switch Apps Backward",
+    "app": "macOS",
+    "hints": [
+      "previous app",
+      "switch apps backward",
+      "cmd shift tab",
+      "上一个应用",
+      "反向切换应用"
+    ],
+    "shortcut": "Command+Shift+Tab",
+    "id": "builtin.macos-switch-apps-backward-command-shift-tab-17"
+  },
+  {
+    "action": "Minimize Window",
+    "app": "macOS",
+    "hints": [
+      "minimize window",
+      "minimize",
+      "cmd m",
+      "最小化窗口",
+      "最小化"
+    ],
+    "shortcut": "Command+M",
+    "id": "builtin.macos-minimize-window-command-m-18"
+  },
+  {
+    "action": "Quit App",
+    "app": "macOS",
+    "hints": [
+      "quit app",
+      "quit application",
+      "exit app",
+      "cmd q",
+      "退出应用",
+      "退出程序"
+    ],
+    "shortcut": "Command+Q",
+    "id": "builtin.macos-quit-app-command-q-19"
+  },
+  {
+    "action": "Log Out",
+    "app": "macOS",
+    "hints": [
+      "log out",
+      "sign out",
+      "cmd shift q",
+      "退出登录",
+      "注销"
+    ],
+    "shortcut": "Command+Shift+Q",
+    "id": "builtin.macos-log-out-command-shift-q-20"
+  },
+  {
+    "action": "Lock Screen",
+    "app": "macOS",
+    "hints": [
+      "lock screen",
+      "screen lock",
+      "ctrl cmd q",
+      "锁定屏幕",
+      "锁屏"
+    ],
+    "shortcut": "Control+Command+Q",
+    "id": "builtin.macos-lock-screen-control-command-q-21"
+  },
+  {
+    "action": "Open Settings",
+    "app": "macOS",
+    "hints": [
+      "settings",
+      "preferences",
+      "app settings",
+      "cmd comma",
+      "设置",
+      "偏好设置",
+      "应用设置"
+    ],
+    "shortcut": "Command+,",
+    "id": "builtin.macos-open-settings-command-22"
+  },
+  {
+    "action": "Capture Entire Screen",
+    "app": "macOS",
+    "hints": [
+      "screenshot",
+      "capture screen",
+      "full screen capture",
+      "cmd shift 3",
+      "截图",
+      "全屏截图",
+      "截取整个屏幕",
+      "jie tu"
+    ],
+    "shortcut": "Command+Shift+3",
+    "id": "builtin.macos-capture-entire-screen-command-shift-3-23"
+  },
+  {
+    "action": "Capture Selected Area",
+    "app": "macOS",
+    "hints": [
+      "screenshot area",
+      "capture area",
+      "selected area",
+      "cmd shift 4",
+      "区域截图",
+      "选区截图",
+      "截取区域",
+      "jie tu"
+    ],
+    "shortcut": "Command+Shift+4",
+    "id": "builtin.macos-capture-selected-area-command-shift-4-24"
+  },
+  {
+    "action": "Open Screenshot Toolbar",
+    "app": "macOS",
+    "hints": [
+      "screenshot toolbar",
+      "screen capture toolbar",
+      "record screen",
+      "cmd shift 5",
+      "截图工具栏",
+      "屏幕录制",
+      "截屏工具栏"
+    ],
+    "shortcut": "Command+Shift+5",
+    "id": "builtin.macos-open-screenshot-toolbar-command-shift-5-25"
+  },
+  {
+    "action": "Copy Entire Screen",
+    "app": "macOS",
+    "hints": [
+      "copy screenshot",
+      "screen capture to clipboard",
+      "ctrl cmd shift 3",
+      "复制截图",
+      "全屏截图到剪贴板",
+      "截图到剪贴板"
+    ],
+    "shortcut": "Control+Command+Shift+3",
+    "id": "builtin.macos-copy-entire-screen-control-command-shift-3-26"
+  },
+  {
+    "action": "Copy Selected Area",
+    "app": "macOS",
+    "hints": [
+      "copy area screenshot",
+      "area capture to clipboard",
+      "ctrl cmd shift 4",
+      "复制区域截图",
+      "区域截图到剪贴板",
+      "截图到剪贴板"
+    ],
+    "shortcut": "Control+Command+Shift+4",
+    "id": "builtin.macos-copy-selected-area-control-command-shift-4-27"
+  },
+  {
+    "action": "Toggle Full Screen",
+    "app": "macOS",
+    "hints": [
+      "full screen",
+      "toggle full screen",
+      "ctrl cmd f",
+      "全屏",
+      "切换全屏"
+    ],
+    "shortcut": "Control+Command+F",
+    "id": "builtin.macos-toggle-full-screen-control-command-f-28"
+  },
+  {
+    "action": "Switch Windows",
+    "app": "macOS",
+    "hints": [
+      "switch windows",
+      "next window",
+      "cycle windows",
+      "cmd backtick",
+      "切换窗口",
+      "下一个窗口",
+      "循环窗口"
+    ],
+    "shortcut": "Command+`",
+    "id": "builtin.macos-switch-windows-command-29"
+  },
+  {
+    "action": "Mission Control",
+    "app": "macOS",
+    "hints": [
+      "mission control",
+      "show all windows",
+      "ctrl up",
+      "调度中心",
+      "显示所有窗口"
+    ],
+    "shortcut": "Control+Up",
+    "id": "builtin.macos-mission-control-control-up-30"
+  },
+  {
+    "action": "App Expose",
+    "app": "macOS",
+    "hints": [
+      "app expose",
+      "show app windows",
+      "ctrl down",
+      "应用程序 Expose",
+      "显示当前应用窗口"
+    ],
+    "shortcut": "Control+Down",
+    "id": "builtin.macos-app-expose-control-down-31"
+  },
+  {
+    "action": "Move to Beginning of Line",
+    "app": "macOS",
+    "hints": [
+      "beginning of line",
+      "start of line",
+      "cmd left",
+      "行首",
+      "移动到行首"
+    ],
+    "shortcut": "Command+Left",
+    "id": "builtin.macos-move-to-beginning-of-line-command-left-32"
+  },
+  {
+    "action": "Move to End of Line",
+    "app": "macOS",
+    "hints": [
+      "end of line",
+      "move to line end",
+      "cmd right",
+      "行尾",
+      "移动到行尾"
+    ],
+    "shortcut": "Command+Right",
+    "id": "builtin.macos-move-to-end-of-line-command-right-33"
+  },
+  {
+    "action": "Move to Previous Word",
+    "app": "macOS",
+    "hints": [
+      "previous word",
+      "move left by word",
+      "opt left",
+      "上一个单词",
+      "按词左移"
+    ],
+    "shortcut": "Option+Left",
+    "id": "builtin.macos-move-to-previous-word-option-left-34"
+  },
+  {
+    "action": "Move to Next Word",
+    "app": "macOS",
+    "hints": [
+      "next word",
+      "move right by word",
+      "opt right",
+      "下一个单词",
+      "按词右移"
+    ],
+    "shortcut": "Option+Right",
+    "id": "builtin.macos-move-to-next-word-option-right-35"
+  },
+  {
+    "action": "Move to Top of Document",
+    "app": "macOS",
+    "hints": [
+      "top of document",
+      "beginning of document",
+      "cmd up",
+      "文档开头",
+      "移动到文档顶部"
+    ],
+    "shortcut": "Command+Up",
+    "id": "builtin.macos-move-to-top-of-document-command-up-36"
+  },
+  {
+    "action": "Move to Bottom of Document",
+    "app": "macOS",
+    "hints": [
+      "bottom of document",
+      "end of document",
+      "cmd down",
+      "文档结尾",
+      "移动到文档底部"
+    ],
+    "shortcut": "Command+Down",
+    "id": "builtin.macos-move-to-bottom-of-document-command-down-37"
+  },
+  {
+    "action": "Copy",
+    "app": "macOS",
+    "hints": [
+      "copy",
+      "copy selection",
+      "cmd c",
+      "复制",
+      "复制所选内容"
+    ],
+    "shortcut": "Command+C",
+    "id": "builtin.macos-copy-command-c-38"
+  },
+  {
+    "action": "Cut",
+    "app": "macOS",
+    "hints": [
+      "cut",
+      "cut selection",
+      "cmd x",
+      "剪切",
+      "剪切所选内容"
+    ],
+    "shortcut": "Command+X",
+    "id": "builtin.macos-cut-command-x-39"
+  },
+  {
+    "action": "Paste",
+    "app": "macOS",
+    "hints": [
+      "paste",
+      "paste clipboard",
+      "cmd v",
+      "粘贴",
+      "从剪贴板粘贴"
+    ],
+    "shortcut": "Command+V",
+    "id": "builtin.macos-paste-command-v-40"
+  },
+  {
+    "action": "Undo",
+    "app": "macOS",
+    "hints": [
+      "undo",
+      "reverse action",
+      "cmd z",
+      "撤销",
+      "撤回操作"
+    ],
+    "shortcut": "Command+Z",
+    "id": "builtin.macos-undo-command-z-41"
+  },
+  {
+    "action": "Redo",
+    "app": "macOS",
+    "hints": [
+      "redo",
+      "repeat action",
+      "cmd shift z",
+      "重做",
+      "恢复操作"
+    ],
+    "shortcut": "Command+Shift+Z",
+    "id": "builtin.macos-redo-command-shift-z-42"
+  },
+  {
+    "action": "Find",
+    "app": "macOS",
+    "hints": [
+      "find",
+      "search in page",
+      "cmd f",
+      "查找",
+      "页面内搜索"
+    ],
+    "shortcut": "Command+F",
+    "id": "builtin.macos-find-command-f-43"
+  },
+  {
+    "action": "删除上一个单词",
+    "app": "macOS",
+    "hints": [
+      "delete previous word",
+      "delete word left",
+      "opt delete",
+      "删除上一个单词",
+      "删除左侧单词"
+    ],
+    "shortcut": "Option+Delete",
+    "id": "builtin.macos-option-delete-44"
   }
 ]
