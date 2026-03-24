@@ -1,0 +1,35 @@
+name: Swift
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode Version
+        run: xcodebuild -version
+
+      - name: Run Tests
+        run: |
+          xcodebuild test \
+            -project ShortcutLauncher.xcodeproj \
+            -scheme ShortcutLauncher \
+            -destination 'platform=macOS' \
+            -derivedDataPath .deriveddata/ci-test
+
+      - name: Build Release App
+        run: |
+          xcodebuild build \
+            -project ShortcutLauncher.xcodeproj \
+            -scheme ShortcutLauncher \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath .deriveddata/ci-build \
+            CODE_SIGNING_ALLOWED=NO
