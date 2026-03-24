@@ -3,6 +3,7 @@ import Foundation
 
 protocol SearchIndexReloadCoordinating {
     func userOverrideURL() async -> URL
+    func ensureUserOverrideFileExists() async throws -> URL
     func loadInitialIndex() async throws
     func reloadKeepingLastValid() async throws
 }
@@ -23,6 +24,10 @@ actor ReloadCoordinator: SearchIndexReloadCoordinating {
 
     func userOverrideURL() async -> URL {
         await repository.userOverrideURL()
+    }
+
+    func ensureUserOverrideFileExists() async throws -> URL {
+        try await repository.ensureUserOverrideFileExists()
     }
 
     func loadInitialIndex() async throws {

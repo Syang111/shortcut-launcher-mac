@@ -298,6 +298,10 @@ private final class TestReloadCoordinator: SearchIndexReloadCoordinating {
         }
     }
 
+    func ensureUserOverrideFileExists() async throws -> URL {
+        userURL
+    }
+
     func reloadKeepingLastValid() async throws {
         reloadCallCount += 1
         if let reloadError {

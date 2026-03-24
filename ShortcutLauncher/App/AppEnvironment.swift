@@ -228,11 +228,7 @@ final class AppEnvironment: ObservableObject {
             }
 
             do {
-                let userOverrideURL = await self.reloadCoordinator.userOverrideURL()
-                let ensuredURL = try self.ensureFileExists(
-                    at: userOverrideURL,
-                    defaultContents: Data("[]".utf8)
-                )
+                let ensuredURL = try await self.reloadCoordinator.ensureUserOverrideFileExists()
                 try self.canonicalizeUserShortcutFile(at: ensuredURL)
                 guard self.urlOpener(ensuredURL) else {
                     throw AppEnvironmentError.openFailed(ensuredURL.path)
