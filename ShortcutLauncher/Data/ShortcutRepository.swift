@@ -6,6 +6,7 @@ protocol ShortcutResourceLoading {
 }
 
 actor ShortcutRepository {
+    private static let appSupportFolderName = "shortcut-launcher"
     private let resourceLoader: ShortcutResourceLoading
     private let diagnosticsStore: DiagnosticsStore
     private let fileManager: FileManager
@@ -46,6 +47,7 @@ actor ShortcutRepository {
 
     func ensureUserOverrideFileExists() throws -> URL {
         let url = userOverrideURL()
+        try migrateLegacyUserOverrideFileIfNeeded(to: url)
         let directoryURL = url.deletingLastPathComponent()
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
@@ -73,13 +75,23 @@ actor ShortcutRepository {
     }
 
     private func loadMergedRecords(keepLastValidOnInvalidUserJSON: Bool) async throws -> [ShortcutRecord] {
+        let userPath = userOverrideURL().path
+        do {
+            try migrateLegacyUserOverrideFileIfNeeded(to: userOverrideURL())
+        } catch {
+            await recordDiagnostic(
+                level: .warning,
+                message: "failed to migrate legacy user shortcuts path: \(error.localizedDescription)",
+                sourcePath: userPath
+            )
+        }
+
         let builtinRecords = try await loadRecords(
             from: try resourceLoader.builtinData(),
             source: .builtin,
             sourcePath: "builtin"
         )
 
-        let userPath = userOverrideURL().path
         let userRecords: [ShortcutRecord]
 
         do {
@@ -332,10 +344,43 @@ actor ShortcutRepository {
     private static func makeUserOverrideURL(fileManager: FileManager, bundleIdentifier: String) -> URL {
         let baseURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSString(string: "~/Library/Application Support").expandingTildeInPath)
+        let folderName = bundleIdentifier == "com.shiyang.shortcut-launcher"
+            ? appSupportFolderName
+            : bundleIdentifier
+
+        return baseURL
+            .appendingPathComponent(folderName, isDirectory: true)
+            .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+    }
+
+    private static func makeLegacyUserOverrideURL(fileManager: FileManager, bundleIdentifier: String) -> URL {
+        let baseURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSString(string: "~/Library/Application Support").expandingTildeInPath)
 
         return baseURL
             .appendingPathComponent(bundleIdentifier, isDirectory: true)
             .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+    }
+
+    private func migrateLegacyUserOverrideFileIfNeeded(to url: URL) throws {
+        guard !fileManager.fileExists(atPath: url.path) else {
+            return
+        }
+
+        let legacyURL = Self.makeLegacyUserOverrideURL(fileManager: fileManager, bundleIdentifier: bundleIdentifier)
+        guard fileManager.fileExists(atPath: legacyURL.path) else {
+            return
+        }
+
+        let directoryURL = url.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+
+        do {
+            try fileManager.moveItem(at: legacyURL, to: url)
+        } catch {
+            let data = try Data(contentsOf: legacyURL)
+            try data.write(to: url, options: .atomic)
+        }
     }
 }
 

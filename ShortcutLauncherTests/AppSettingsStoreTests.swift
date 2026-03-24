@@ -30,7 +30,7 @@ final class AppSettingsStoreTests: XCTestCase {
 
         XCTAssertEqual(
             store.settingsURL().path,
-            NSString(string: "~/Library/Application Support/com.shiyang.shortcut-launcher/settings.json").expandingTildeInPath
+            NSString(string: "~/Library/Application Support/shortcut-launcher/settings.json").expandingTildeInPath
         )
     }
 
@@ -50,6 +50,20 @@ final class AppSettingsStoreTests: XCTestCase {
         let settings = try store.load()
 
         XCTAssertEqual(settings, AppSettings(toggleHotkey: "Option+Escape"))
+    }
+
+    func test_load_migrates_legacy_settings_path_to_new_path() throws {
+        let store = makeStore()
+        let legacyURL = rootURL
+            .appendingPathComponent(bundleIdentifier, isDirectory: true)
+            .appendingPathComponent("settings.json", isDirectory: false)
+        let expectedURL = store.settingsURL()
+        try write(#"{"toggleHotkey":"Option+Escape"}"#, to: legacyURL)
+
+        let settings = try store.load()
+
+        XCTAssertEqual(settings, AppSettings(toggleHotkey: "Option+Escape"))
+        XCTAssertTrue(fileManager.fileExists(atPath: expectedURL.path))
     }
 
     func test_invalid_json_throws_invalid_json_error() throws {
@@ -161,11 +175,39 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertEqual(
             url.path,
             rootURL
-                .appendingPathComponent(bundleIdentifier, isDirectory: true)
+                .appendingPathComponent("shortcut-launcher", isDirectory: true)
                 .appendingPathComponent("shortcuts.user.json", isDirectory: false)
                 .path
         )
         XCTAssertEqual(json?.count, 0)
+    }
+
+    @MainActor
+    func test_ensure_user_override_file_migrates_legacy_path_to_new_path() async throws {
+        let legacyURL = rootURL
+            .appendingPathComponent(bundleIdentifier, isDirectory: true)
+            .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+        let legacyRaw = #"[{"app":"Safari","action":"Close Tab","shortcut":"Command+W"}]"#
+        try write(legacyRaw, to: legacyURL)
+
+        let repository = ShortcutRepository(
+            resourceLoader: InMemoryShortcutResourceLoader(builtin: "[]", user: nil),
+            diagnosticsStore: DiagnosticsStore(),
+            fileManager: fileManager,
+            bundleIdentifier: bundleIdentifier
+        )
+
+        let url = try await repository.ensureUserOverrideFileExists()
+        let data = try Data(contentsOf: url)
+
+        XCTAssertEqual(
+            url.path,
+            rootURL
+                .appendingPathComponent("shortcut-launcher", isDirectory: true)
+                .appendingPathComponent("shortcuts.user.json", isDirectory: false)
+                .path
+        )
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), legacyRaw)
     }
 
     private func makeStore() -> AppSettingsStore {

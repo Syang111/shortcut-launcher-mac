@@ -19,6 +19,7 @@ enum AppSettingsStoreError: Error, Equatable, LocalizedError {
 }
 
 struct AppSettingsStore: AppSettingsProviding {
+    private static let appSupportFolderName = "shortcut-launcher"
     private let fileManager: FileManager
     private let bundleIdentifier: String
 
@@ -39,6 +40,7 @@ struct AppSettingsStore: AppSettingsProviding {
 
     func load() throws -> AppSettings {
         let url = settingsURL()
+        try migrateLegacySettingsFileIfNeeded(to: url)
         guard fileManager.fileExists(atPath: url.path) else {
             return .default
         }
@@ -76,6 +78,7 @@ struct AppSettingsStore: AppSettingsProviding {
     func ensureSettingsFileExists() throws -> URL {
         let data = try JSONEncoder().encode(AppSettings.default)
         let url = settingsURL()
+        try migrateLegacySettingsFileIfNeeded(to: url)
         let directoryURL = url.deletingLastPathComponent()
         try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
 
@@ -89,9 +92,42 @@ struct AppSettingsStore: AppSettingsProviding {
     private static func makeSettingsURL(fileManager: FileManager, bundleIdentifier: String) -> URL {
         let baseURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSString(string: "~/Library/Application Support").expandingTildeInPath)
+        let folderName = bundleIdentifier == "com.shiyang.shortcut-launcher"
+            ? appSupportFolderName
+            : bundleIdentifier
+
+        return baseURL
+            .appendingPathComponent(folderName, isDirectory: true)
+            .appendingPathComponent("settings.json", isDirectory: false)
+    }
+
+    private static func makeLegacySettingsURL(fileManager: FileManager, bundleIdentifier: String) -> URL {
+        let baseURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSString(string: "~/Library/Application Support").expandingTildeInPath)
 
         return baseURL
             .appendingPathComponent(bundleIdentifier, isDirectory: true)
             .appendingPathComponent("settings.json", isDirectory: false)
+    }
+
+    private func migrateLegacySettingsFileIfNeeded(to url: URL) throws {
+        guard !fileManager.fileExists(atPath: url.path) else {
+            return
+        }
+
+        let legacyURL = Self.makeLegacySettingsURL(fileManager: fileManager, bundleIdentifier: bundleIdentifier)
+        guard fileManager.fileExists(atPath: legacyURL.path) else {
+            return
+        }
+
+        let directoryURL = url.deletingLastPathComponent()
+        try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+
+        do {
+            try fileManager.moveItem(at: legacyURL, to: url)
+        } catch {
+            let data = try Data(contentsOf: legacyURL)
+            try data.write(to: url, options: .atomic)
+        }
     }
 }

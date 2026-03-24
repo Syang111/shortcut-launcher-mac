@@ -39,7 +39,7 @@ final class ShortcutRepositoryTests: XCTestCase {
 
         XCTAssertEqual(
             url.path,
-            NSString(string: "~/Library/Application Support/com.shiyang.shortcut-launcher/shortcuts.user.json").expandingTildeInPath
+            NSString(string: "~/Library/Application Support/shortcut-launcher/shortcuts.user.json").expandingTildeInPath
         )
     }
 
