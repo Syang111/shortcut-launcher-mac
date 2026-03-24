@@ -8,3 +8,7 @@ xcuserdata/
 .worktrees/
 .superpowers/
 shortcut-overrides.draft.json
+
+# Main branch release exclusions
+AGENTS.md
+docs/superpowers/
