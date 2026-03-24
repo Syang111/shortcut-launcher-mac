@@ -117,6 +117,12 @@ final class AppEnvironment: ObservableObject {
         await reloadUserOverrides()
     }
 
+    func openUserShortcutsFileForTesting() async throws {
+        let ensuredURL = try await reloadCoordinator.ensureUserOverrideFileExists()
+        try canonicalizeUserShortcutFile(at: ensuredURL)
+        try await openFileWithRetry(ensuredURL)
+    }
+
     private func applySettingsHotkey(
         loadFailureLabel: String,
         shouldFallbackOnLoadFailure: Bool
@@ -228,11 +234,7 @@ final class AppEnvironment: ObservableObject {
             }
 
             do {
-                let ensuredURL = try await self.reloadCoordinator.ensureUserOverrideFileExists()
-                try self.canonicalizeUserShortcutFile(at: ensuredURL)
-                guard self.urlOpener(ensuredURL) else {
-                    throw AppEnvironmentError.openFailed(ensuredURL.path)
-                }
+                try await self.openUserShortcutsFileForTesting()
             } catch {
                 self.diagnosticsStore.record(
                     DiagnosticEntry(level: .error, message: "failed to open user shortcuts file: \(error.localizedDescription)")
@@ -280,6 +282,19 @@ final class AppEnvironment: ObservableObject {
             try defaultContents.write(to: url, options: .atomic)
         }
         return url
+    }
+
+    private func openFileWithRetry(_ url: URL, retriesRemaining: Int = 2) async throws {
+        if urlOpener(url) {
+            return
+        }
+
+        guard retriesRemaining > 0, fileManager.fileExists(atPath: url.path) else {
+            throw AppEnvironmentError.openFailed(url.path)
+        }
+
+        try await Task.sleep(nanoseconds: 150_000_000)
+        try await openFileWithRetry(url, retriesRemaining: retriesRemaining - 1)
     }
 
     private static func presentSystemAlert(title: String, message: String) {

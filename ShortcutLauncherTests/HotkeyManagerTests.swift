@@ -219,6 +219,45 @@ final class HotkeyManagerTests: XCTestCase {
         XCTAssertEqual(manager.activeHotkeyStringForTesting, "Option+Escape")
     }
 
+    func test_open_user_shortcuts_file_retries_after_initial_open_failure() async throws {
+        let diagnosticsStore = DiagnosticsStore()
+        let rootURL = FileManager.default.temporaryDirectory.appendingPathComponent(
+            UUID().uuidString,
+            isDirectory: true
+        )
+        let userShortcutsURL = rootURL.appendingPathComponent("shortcuts.user.json")
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        let reloadCoordinator = TestReloadCoordinator(userURL: userShortcutsURL)
+        var openAttempts = 0
+
+        let environment = AppEnvironment(
+            diagnosticsStore: diagnosticsStore,
+            searchViewModel: SearchViewModel(index: SearchIndex(documents: [])),
+            appSettingsStore: SequencedAppSettingsProvider(results: [.success(.default)]),
+            reloadCoordinator: reloadCoordinator,
+            searchPanelController: TestSearchPanelController(),
+            hotkeyManager: HotkeyManager(diagnosticsStore: diagnosticsStore, registrar: TestGlobalHotkeyRegistrar()),
+            userOverrideWatcher: TestFileWatcher(),
+            settingsWatcher: TestFileWatcher(),
+            urlOpener: { url in
+                openAttempts += 1
+                XCTAssertEqual(url, userShortcutsURL)
+                return openAttempts > 1
+            },
+            alertPresenter: { _, _ in }
+        )
+
+        defer {
+            try? FileManager.default.removeItem(at: rootURL)
+        }
+
+        try await environment.openUserShortcutsFileForTesting()
+
+        XCTAssertEqual(openAttempts, 2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: userShortcutsURL.path))
+        XCTAssertFalse(diagnosticsStore.contains("failed to open user shortcuts file"))
+    }
+
 }
 
 @MainActor
@@ -299,7 +338,12 @@ private final class TestReloadCoordinator: SearchIndexReloadCoordinating {
     }
 
     func ensureUserOverrideFileExists() async throws -> URL {
-        userURL
+        let directoryURL = userURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: userURL.path) {
+            try Data("[]".utf8).write(to: userURL, options: .atomic)
+        }
+        return userURL
     }
 
     func reloadKeepingLastValid() async throws {
